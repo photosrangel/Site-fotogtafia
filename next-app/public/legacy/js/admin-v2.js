@@ -5051,6 +5051,22 @@ onAdminAuthStateChange(
       $('app').hidden =
         true;
 
+      return;
+
+    }
+
+    // Login com Google: a página recarrega e a sessão só fica pronta de
+    // forma assíncrona (troca do "code" da URL), depois que requireAdmin()
+    // já rodou uma vez no carregamento do script (mais abaixo). Sem isto, o
+    // painel ficava preso na tela de login mesmo com a sessão já válida —
+    // "entra no Google, escolhe a conta, mas volta sem entrar". O filtro
+    // pelo evento 'SIGNED_IN' + tela de login ainda visível evita rodar de
+    // novo à toa em eventos como TOKEN_REFRESHED (o que criaria pedidos de
+    // 2FA repetidos).
+    if (_e === 'SIGNED_IN' && $('login-screen').hidden === false) {
+      requireAdmin().catch(err => {
+        console.error('[admin-v2] Erro ao verificar sessão após SIGNED_IN:', err);
+      });
     }
 
   }
