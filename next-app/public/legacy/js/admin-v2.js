@@ -5862,16 +5862,39 @@ async function enviarParaSelecao() {
   }
   currentSession.status = 'aguardando_selecao';
   await logAdminActivity('session_selection_sent', `Fotos enviadas para seleção — ${currentSession.titulo || currentSession.nome_cliente || 'Ensaio'}`, { detail: 'Início da contagem dos lembretes automáticos de seleção.', entityType: 'ensaio', entityId: currentSession.id }).catch(() => {});
-  msgEl.textContent = 'Fotos enviadas para seleção! A cliente já pode acessar.';
-  msgEl.className = 'msg sucesso';
+  let texto = 'Fotos enviadas para seleção e cliente avisada por e-mail.', classe = 'msg sucesso';
+  try {
+    await invocarNotificacaoEnsaio('selection_ready');
+  } catch (falha) {
+    texto = `Fotos enviadas para seleção, mas a cliente não recebeu o e-mail: ${falha.message.replace(/\.$/, '')}. Avise-a por WhatsApp ou use “Lembrar cliente agora”.`;
+    classe = 'msg erro';
+  }
   await loadSessions();
   renderSessionDetail();
+  msgEl.textContent = texto;
+  msgEl.className = classe;
 }
 
 async function marcarEntregue() {
   if (!currentSession) return;
   const msgEl = $('session-msg');
   const statusAtual = sessionStatusNormalizado(currentSession.status);
+
+  // Já entregue: repete só o e-mail, sem mexer no prazo.
+  if (statusAtual === 'fotos_disponiveis' && currentSession.email_entrega_cliente_enviado_em) {
+    if (!confirm(`Reenviar o e-mail de entrega para ${currentSession.cliente_email || 'a cliente'}?\n\nO prazo da galeria não muda.`)) return;
+    msgEl.textContent = 'Reenviando e-mail de entrega...';
+    msgEl.className = 'msg';
+    try {
+      const result = await invocarNotificacaoEnsaio('delivery_resend');
+      msgEl.textContent = result.message;
+      msgEl.className = 'msg sucesso';
+    } catch (error) {
+      msgEl.textContent = 'O e-mail não foi reenviado: ' + error.message;
+      msgEl.className = 'msg erro';
+    }
+    return;
+  }
 
   try {
     msgEl.textContent = statusAtual === 'fotos_disponiveis'

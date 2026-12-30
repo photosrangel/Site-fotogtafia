@@ -155,9 +155,10 @@ export function renderSessionDetailUI({
   }
   const deliver = $('btn-entregar');
   if (published) {
-    deliver.textContent = session.email_entrega_cliente_enviado_em ? 'Fotos publicadas ✓' : 'Reenviar e-mail de entrega';
+    deliver.textContent = 'Reenviar e-mail de entrega';
     deliver.className = session.email_entrega_cliente_enviado_em ? 'btn' : 'btn btn-accent';
-    deliver.disabled = Boolean(session.email_entrega_cliente_enviado_em);
+    deliver.disabled = false;
+    deliver.title = '';
   } else {
     deliver.textContent = 'Publicar fotos finais';
     deliver.className = 'btn btn-accent';

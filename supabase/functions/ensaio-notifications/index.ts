@@ -212,6 +212,24 @@ async function notifySelection(ensaio: any, codigo: string) {
   })
 }
 
+async function sendDeliveryEmail(ensaio: any) {
+  const nome = firstName(ensaio.cliente_nome)
+  const areaCliente = `${SITE_URL}/area-cliente`
+  const html = emailShell(`
+    <p style="margin-top:0;color:#f0ede6;font-family:Georgia,serif;font-size:29px;line-height:1.25;">Suas fotografias estão prontas.</p>
+    <p>Olá, ${escapeHtml(nome)}.</p>
+    <p>O resultado final do seu ensaio já está disponível na sua área privada.</p>
+    <p>Reserve um momento para vê-las com calma. Espero que você goste do resultado tanto quanto eu gostei de preparar cada imagem.</p>
+    ${SITE_URL ? button('Ver minhas fotografias', areaCliente) : ''}
+    <p style="margin-top:28px;">Obrigado por confiar em meu trabalho e me permitir fazer parte desse momento.</p>`)
+  await sendEmail({
+    to: ensaio.cliente_email,
+    subject: 'Suas fotografias estão prontas ✦',
+    html,
+    text: `Olá, ${nome}. Suas fotografias estão prontas. O resultado final do seu ensaio já está disponível na sua área privada: ${areaCliente}`,
+  })
+}
+
 async function publishFinal(req: Request, ensaio: any) {
   const user = await requireAdmin(req)
   if (!user) return json({ error: 'Acesso administrativo necessário.' }, 401)
@@ -256,23 +274,8 @@ async function publishFinal(req: Request, ensaio: any) {
     })
   }
 
-  const nome = firstName(ensaio.cliente_nome)
-  const areaCliente = `${SITE_URL}/area-cliente`
-  const html = emailShell(`
-    <p style="margin-top:0;color:#f0ede6;font-family:Georgia,serif;font-size:29px;line-height:1.25;">Suas fotografias estão prontas.</p>
-    <p>Olá, ${escapeHtml(nome)}.</p>
-    <p>O resultado final do seu ensaio já está disponível na sua área privada.</p>
-    <p>Reserve um momento para vê-las com calma. Espero que você goste do resultado tanto quanto eu gostei de preparar cada imagem.</p>
-    ${SITE_URL ? button('Ver minhas fotografias', areaCliente) : ''}
-    <p style="margin-top:28px;">Obrigado por confiar em meu trabalho e me permitir fazer parte desse momento.</p>`)
-
   try {
-    await sendEmail({
-      to: ensaio.cliente_email,
-      subject: 'Suas fotografias estão prontas ✦',
-      html,
-      text: `Olá, ${nome}. Suas fotografias estão prontas. O resultado final do seu ensaio já está disponível na sua área privada: ${areaCliente}`,
-    })
+    await sendDeliveryEmail(ensaio)
 
     const sentAt = new Date()
     const expiryDays = Math.max(Number(ensaio.expiry_days) || 30, 1)
@@ -351,6 +354,38 @@ async function sendManualSelectionReminder(req: Request, ensaio: any) {
   return json({ ok: true, email_sent: true, message: 'Lembrete enviado para a cliente.' })
 }
 
+// Repete só o e-mail de entrega: não mexe no estado, na data nem no prazo.
+async function resendDelivery(req: Request, ensaio: any) {
+  if (!await requireAdmin(req)) return json({ error: 'Acesso administrativo necessário.' }, 401)
+  if (!['fotos_disponiveis', 'entregue'].includes(ensaio.status)) return json({ error: 'As fotos finais ainda não foram publicadas.' }, 409)
+  if (ensaio.expires_at && new Date(ensaio.expires_at) <= new Date()) return json({ error: 'O prazo da galeria terminou. Estenda o prazo antes de reenviar.' }, 409)
+  if (!ensaio.cliente_email) return json({ error: 'Adicione o e-mail da cliente antes de reenviar.' }, 409)
+  await sendDeliveryEmail(ensaio)
+  return json({ ok: true, email_sent: true, message: 'E-mail de entrega reenviado para a cliente. O prazo não mudou.' })
+}
+
+async function notifySelectionReady(req: Request, ensaio: any) {
+  if (!await requireAdmin(req)) return json({ error: 'Acesso administrativo necessário.' }, 401)
+  if (ensaio.status !== 'aguardando_selecao') return json({ error: 'Este ensaio não está aguardando a seleção da cliente.' }, 409)
+  if (!ensaio.cliente_email) return json({ error: 'O ensaio não tem o e-mail da cliente.' }, 409)
+
+  const nome = firstName(ensaio.cliente_nome)
+  const areaCliente = `${SITE_URL}/area-cliente`
+  const html = emailShell(`
+    <p style="margin-top:0;color:#f0ede6;font-family:Georgia,serif;font-size:27px;line-height:1.25;">Olá, ${escapeHtml(nome)}.</p>
+    <p>As fotografias do seu ensaio <strong style="color:#f0ede6;">${escapeHtml(ensaio.titulo || 'Ensaio')}</strong> já estão disponíveis para você escolher as suas favoritas.</p>
+    <p>O seu login é <strong style="color:#f0ede6;">${escapeHtml(ensaio.slug)}</strong>. Se não tiver a senha, pode criar uma nova em “Esqueci meus dados de acesso”, na mesma página.</p>
+    ${button('Escolher fotografias', areaCliente)}
+    <p>Se tiver alguma dúvida sobre a escolha, pode entrar em contato conosco.</p>`)
+  await sendEmail({
+    to: ensaio.cliente_email,
+    subject: 'As suas fotografias estão prontas para a seleção',
+    html,
+    text: `Olá, ${nome}. As fotografias do seu ensaio já estão disponíveis para você escolher as suas favoritas. O seu login é ${ensaio.slug}. Acesse ${areaCliente}`,
+  })
+  return json({ ok: true, email_sent: true, message: 'E-mail enviado para a cliente.' })
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json({ error: 'Método não permitido.' }, 405)
@@ -366,6 +401,8 @@ Deno.serve(async (req) => {
     const ensaio = await loadEnsaio(ensaioId)
     if (action === 'selection_finalized') return await notifySelection(ensaio, body?.codigo)
     if (action === 'publish_final') return await publishFinal(req, ensaio)
+    if (action === 'delivery_resend') return await resendDelivery(req, ensaio)
+    if (action === 'selection_ready') return await notifySelectionReady(req, ensaio)
     if (action === 'selection_reminder_manual') return await sendManualSelectionReminder(req, ensaio)
     return json({ error: 'Ação desconhecida.' }, 400)
   } catch (error) {
