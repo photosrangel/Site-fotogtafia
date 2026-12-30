@@ -19,5 +19,5 @@ export default function PrivacyPage() {
       <h2>8. Seus direitos</h2><p>Pode solicitar acesso, retificação, apagamento, limitação, oposição ou portabilidade, quando aplicável. Também pode retirar o consentimento através de <a href="#definicoes-privacidade">“Definições de privacidade”</a> e reclamar à Comissão Nacional de Proteção de Dados.</p>
       <h2>9. Segurança e alterações</h2><p>São utilizadas medidas técnicas e organizacionais adequadas, mas nenhum sistema oferece risco zero. Esta política poderá ser atualizada; a data acima identifica a versão vigente.</p>
       <p><Link href="/">Voltar ao site</Link> · <Link href="/termos">Consultar os Termos de Uso</Link></p>
-    </main><PublicFooter footerText="Rangel Santos Fotografia" instagram="https://instagram.com/photosrangel" whatsapp="351931159748" /></div>;
+    </main><PublicFooter footerText="Rangel Santos Fotografia" /></div>;
 }
