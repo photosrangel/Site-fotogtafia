@@ -24,7 +24,10 @@ export function TitleLayers({ title }: { title: string }) {
       if (document.documentElement.dataset.designPreviewActive !== '1') return;
       const copy = h1.cloneNode(true) as HTMLElement;
       copy.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
-      setText((copy.textContent || '').trim());
+      const next = (copy.textContent || '').trim();
+      setText(next);
+      const cover = h1.closest<HTMLElement>('.vn-capa');
+      Object.entries(titleSizes(titleLines(next))).forEach(([name, value]) => cover?.style.setProperty(name, value));
       const base = HOME_BASE['hero-title'][window.innerWidth <= 520 ? 'tel' : 'pc'];
       const natural = parseFloat(getComputedStyle(h1.parentElement!).getPropertyValue('font-size'));
       const size = parseFloat(h1.style.fontSize) || natural;
@@ -37,9 +40,8 @@ export function TitleLayers({ title }: { title: string }) {
   }, []);
 
   const lines = titleLines(text);
-  const vars = titleSizes(lines) as CSSProperties;
   return <>
-    <div className="vn-camada vn-tras" style={{ ...vars, ...style }} aria-hidden="true">{lines.slice(0, -1).map((words, index) => <Line key={index} words={words}/>)}</div>
-    <div className="vn-camada vn-frente" style={{ ...vars, ...style }} aria-hidden="true"><Line words={lines[lines.length - 1] || []} last/></div>
+    <div className="vn-camada vn-tras" style={style} aria-hidden="true">{lines.slice(0, -1).map((words, index) => <Line key={index} words={words}/>)}</div>
+    <div className="vn-camada vn-frente" style={style} aria-hidden="true"><Line words={lines[lines.length - 1] || []} last/></div>
   </>;
 }

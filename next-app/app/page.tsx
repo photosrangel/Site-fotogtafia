@@ -1,3 +1,4 @@
+import type { Viewport } from 'next';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import './inicio.css';
@@ -20,6 +21,8 @@ import { getNativePageData, legacyMediaUrl } from '@/lib/site-content';
  * a página nunca fica desatualizada por mais de 30 segundos.
  */
 export const revalidate = 30;
+/* Impede que o modo escuro automático do navegador inverta as cores desta página. */
+export const viewport: Viewport = { colorScheme: 'only light' };
 
 /* Só esconde o que vai ser animado se o JavaScript arrancar; ao fim de 5 s sem ele, mostra tudo. */
 const START = "(function(d){d.classList.add('vn-js');setTimeout(function(){if(!d.dataset.vnOk)d.classList.remove('vn-js')},5000)})(document.documentElement)";
@@ -63,12 +66,13 @@ export default async function HomePage() {
   return <div className="native-page vn">
     <script dangerouslySetInnerHTML={{ __html: START }}/>
     <style dangerouslySetInnerHTML={{ __html: homeVisualCss(overrides) }}/>
+    <meta name="darkreader-lock"/>
     <Effects/>
     <Nav active="/" siteName={settings.site_name}/>
     <main>
-      <section className="vn-capa">
+      <section className="vn-capa" style={titleSizes(lines) as CSSProperties}>
         <div className="hero-media vn-media"><Slides slides={slideshow ? slides : []} interval={Number(hero.slide_interval || 5)} transition={Number(hero.slide_transition || 1.2)}/></div>
-        <div className="vn-h1" style={titleSizes(lines) as CSSProperties}><h1 id="hero-title" data-published-text={title}>{lines.map((words, index) => <span key={index}>{index > 0 ? <br/> : null}{index === lines.length - 1 ? <>{words.slice(0, -1).join(' ')} <em>{words[words.length - 1]}</em></> : words.join(' ') + ' '}</span>)}</h1></div>
+        <div className="vn-h1"><h1 id="hero-title" data-published-text={title}>{lines.map((words, index) => <span key={index}>{index > 0 ? <br/> : null}{index === lines.length - 1 ? <>{words.slice(0, -1).join(' ')} <em>{words[words.length - 1]}</em></> : words.join(' ') + ' '}</span>)}</h1></div>
         <TitleLayers title={title}/>
         <div className="vn-fig"><img src={ownFigure ? hero.desktop_image : '/images/capa/emile-santos.webp'} width={1638} height={2048} alt={ownFigure ? hero.image_alt || '' : 'Emile Santos, de fato preto, sentada ao contrário numa cadeira, em estúdio'} fetchPriority="high"/></div>
         <div className="vn-txt">
@@ -85,7 +89,7 @@ export default async function HomePage() {
       <section className="vn-obs">
         <div className="vn-w">
           <div className="vn-tit vn-ti"><div><p id="recent-work-eyebrow">{recent.eyebrow || ''}</p><h2 className="vn-h2"><span className="li"><span id="recent-work-title">{recent.title || ''}</span></span></h2></div><Link id="recent-work-button" className="vn-bt" href={recent.button?.url || '/galeria'}>{recentButton.replace(/\s*→\s*$/, '')} {/→\s*$/.test(recentButton) ? <Arrow/> : null}</Link></div>
-          <div className="vn-grelha">{photos.map((photo, index) => <Link key={photo.id} className={`vn-ob o${index % 6}`} href={`/galeria/${photo.slug}`}><span className="vn-cor vn-toque vn-foto"><span className="cl"><SitePhoto src={photo.image_url} alt={photo.alt_text} loading="lazy" sizes={index % 6 === 0 || index % 6 === 3 ? '(max-width:900px) 100vw, 62vw' : '(max-width:900px) 100vw, 42vw'} style={{ objectPosition: `${photo.focus_x}% ${photo.focus_y}%` }}/></span></span><span className="leg"><b>{photo.title}</b><small>{categoryOf.get(photo.gallery_id)}</small></span></Link>)}</div>
+          <div className="vn-grelha">{photos.map((photo, index) => <Link key={photo.id} className="vn-ob" href={`/galeria/${photo.slug}`}><span className="vn-cor vn-toque vn-foto"><span className="cl"><SitePhoto src={photo.image_url} alt={photo.alt_text} loading="lazy" sizes="(max-width:900px) 46vw, 22vw" style={{ objectPosition: `${photo.focus_x}% ${photo.focus_y}%` }}/></span></span><span className="leg"><b>{photo.title}</b><small>{categoryOf.get(photo.gallery_id)}</small></span></Link>)}</div>
         </div>
       </section>
 
@@ -102,7 +106,7 @@ export default async function HomePage() {
       </section>
 
       <section className="vn-sob">
-        <div className="f"><picture data-par="5"><source id="hero-mobile-image" media="(max-width: 899px)" srcSet={photoSrcSet(portraitTel) || portraitTel} sizes="100vw"/><img id="hero-desktop-image" className="hero-photo" src={portrait} alt={ownFigure ? aboutText.portrait_alt || 'Rangel Santos, fotógrafo' : hero.image_alt || 'Rangel Santos, fotógrafo'} loading="lazy" style={focus}/></picture></div>
+        <div className="f"><picture data-par="5"><source id="hero-mobile-image" media="(max-width: 600px), (max-width: 899px) and (orientation: portrait)" srcSet={photoSrcSet(portraitTel) || portraitTel} sizes="100vw"/><img id="hero-desktop-image" className="hero-photo" src={portrait} alt={ownFigure ? aboutText.portrait_alt || 'Rangel Santos, fotógrafo' : hero.image_alt || 'Rangel Santos, fotógrafo'} loading="lazy" style={focus}/></picture></div>
         <div className="t"><h2 className="vn-ti vn-h2"><span className="li"><span>Por trás de</span></span><span className="li" style={order(1)}><span>cada <em>retrato</em></span></span></h2><p className="vn-rv">Meu nome é Rangel Santos, fotógrafo em Vale de Cambra, Portugal. Meu trabalho é dedicado ao retrato feminino, aquele que devolve algo por dentro.</p><Link className="vn-bt vn-rv" href="/sobre">Conhecer o fotógrafo <Arrow/></Link></div>
       </section>
     </main>

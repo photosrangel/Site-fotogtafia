@@ -12,7 +12,8 @@ export function titleSizes(lines: string[][]) {
   const line = Math.max(11, ...lines.map(item => item.join(' ').length));
   const word = Math.max(5, ...words.map(item => item.length));
   return {
-    '--f-pc': `min(${(21.4 * 11 / line).toFixed(2)}vw,${(90 / Math.max(2, lines.length)).toFixed(2)}svh)`,
+    '--f-larg': `${(21.4 * 11 / line).toFixed(2)}vw`,
+    '--f-n': (2 / Math.max(2, lines.length)).toFixed(3),
     '--f-tel': `${(Math.min(165 / word, 110 / Math.max(4, words.length))).toFixed(2)}vw`
   };
 }
