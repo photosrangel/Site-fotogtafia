@@ -9,8 +9,8 @@ type LegacyPayload = {
 
 const CLIENT_COVER_CACHE = 'photosrangel:client-cover:v1';
 
-/* backdrop: fundo da entrada, usado enquanto não houver uma fotografia escolhida no Admin. */
-export function NativeClientArea({ backdrop, tall }: { backdrop?: { wide: string; tall: string }; tall: string }) {
+/* mark: monograma no fundo da entrada, enquanto não houver uma fotografia escolhida no Admin. */
+export function NativeClientArea({ mark }: { mark: boolean }) {
   const [payload, setPayload] = useState<LegacyPayload | null>(null);
   const [loadError, setLoadError] = useState(false);
 
@@ -26,18 +26,7 @@ export function NativeClientArea({ backdrop, tall }: { backdrop?: { wide: string
         const documentSource = new DOMParser().parseFromString(source, 'text/html');
         const moduleScript = documentSource.querySelector<HTMLScriptElement>('body script[type="module"]');
         documentSource.querySelectorAll('body script').forEach(script => script.remove());
-        if (backdrop) {
-          const picture = documentSource.createElement('picture');
-          const source = documentSource.createElement('source');
-          source.media = tall;
-          source.srcset = backdrop.tall;
-          const image = documentSource.createElement('img');
-          image.className = 'client-access-photo';
-          image.alt = '';
-          image.src = backdrop.wide;
-          picture.append(source, image);
-          documentSource.querySelector('.client-access-visual')?.prepend(picture);
-        }
+        if (mark) documentSource.querySelector('.client-access-visual')?.classList.add('com-marca');
         setPayload({
           markup: documentSource.body.innerHTML,
           moduleCode: (moduleScript?.textContent || '').replace("from './js/supabase-config.js'", "from '/legacy/js/supabase-config.js'")
@@ -48,7 +37,7 @@ export function NativeClientArea({ backdrop, tall }: { backdrop?: { wide: string
         if (!cancelled) setLoadError(true);
       });
     return () => { cancelled = true; };
-  }, [backdrop, tall]);
+  }, [mark]);
 
   useLayoutEffect(() => {
     if (!payload) return;
