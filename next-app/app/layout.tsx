@@ -4,6 +4,7 @@ import { HydrationMarker } from '@/components/hydration-marker';
 import { PublishedVisualDesign } from '@/components/published-visual-design';
 import { FloatingWhatsApp } from '@/components/floating-whatsapp';
 import { getPublishedDesignConfig } from '@/lib/published-design';
+import { enlargedPhoto } from '@/lib/site-photo';
 import { PrivacyAnalytics } from '@/components/privacy-analytics';
 import { siteDesignCss } from '@/public/legacy/js/core/site-design-css.js';
 
@@ -17,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates:{canonical:'/'},
     openGraph:{type:'website',locale:'pt_PT',siteName:'Rangel Santos Fotografia',images:['/images/hero-bg.jpg']},
     twitter:{card:'summary_large_image'},
-    ...(faviconUrl ? { icons: { icon: faviconUrl } } : {})
+    ...(faviconUrl ? { icons: { icon: enlargedPhoto(faviconUrl) } } : {})
   };
 }
 

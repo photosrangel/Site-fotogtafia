@@ -31,18 +31,20 @@ export async function GET(_request: Request, { params }: { params: Promise<{ wid
     /* Guardada entre publicações: sem isto, cada publicação voltava a buscar todas as fotografias ao Supabase. */
     const source = await fetch(original, { cache: 'force-cache' });
     if (!source.ok) return new Response('Não encontrado', { status: 404, headers: { 'Cache-Control': 'no-store' } });
-    if (!width) {
-      const bytes = await source.arrayBuffer();
+    const bytes = await source.arrayBuffer();
+    /* O próprio ficheiro, sem o alterar, entregue pela Vercel: um reencaminhamento gastaria o Supabase em cada visita. */
+    const untouched = () => {
       const type = source.headers.get('content-type') || '';
       if (bytes.byteLength > MAX_BYTES || !/^image\/(jpeg|png|webp|avif|gif)$/.test(type)) return toOriginal(original, YEAR);
       return new Response(bytes, { headers: { 'Content-Type': type, 'Cache-Control': YEAR } });
-    }
-    const photo = sharp(await source.arrayBuffer()).rotate();
+    };
+    if (!width) return untouched();
+    const photo = sharp(bytes).rotate();
     const { autoOrient: { width: fullWidth, height: fullHeight } } = await photo.metadata();
     /* Caixa 4:5: uma fotografia deitada também tem de encher a moldura sem ser ampliada. */
     let divisor = 1;
     while (fullWidth / (divisor * 2) >= width && fullHeight / (divisor * 2) >= width * 1.25) divisor *= 2;
-    if (divisor === 1) return toOriginal(original, YEAR);
+    if (divisor === 1) return untouched();
 
     const image = await photo
       .resize(Math.round(fullWidth / divisor), Math.round(fullHeight / divisor), { fit: 'fill', fastShrinkOnLoad: false })

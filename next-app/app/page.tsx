@@ -101,7 +101,7 @@ export default async function HomePage() {
       </section>
 
       <section className="vn-sob">
-        <div className="f"><picture data-par="5"><source id="hero-mobile-image" media="(max-width: 600px), (max-width: 899px) and (orientation: portrait)" srcSet={photoSrcSet(portraitTel) || portraitTel} sizes="100vw"/><img id="hero-desktop-image" className="hero-photo" src={portrait} alt={ownFigure ? aboutText.portrait_alt || 'Rangel Santos, fotógrafo' : hero.image_alt || 'Rangel Santos, fotógrafo'} loading="lazy" style={focus}/></picture></div>
+        <div className="f"><picture data-par="5"><source id="hero-mobile-image" media="(max-width: 600px), (max-width: 899px) and (orientation: portrait)" srcSet={photoSrcSet(portraitTel) || portraitTel} sizes="100vw"/><img id="hero-desktop-image" className="hero-photo" src={enlargedPhoto(portrait)} alt={ownFigure ? aboutText.portrait_alt || 'Rangel Santos, fotógrafo' : hero.image_alt || 'Rangel Santos, fotógrafo'} loading="lazy" style={focus}/></picture></div>
         <div className="t"><h2 className="vn-ti vn-h2"><span className="li"><span>Por trás de</span></span><span className="li" style={order(1)}><span>cada <em>retrato</em></span></span></h2><p className="vn-rv">Meu nome é Rangel Santos, fotógrafo em Vale de Cambra, Portugal. Meu trabalho é dedicado ao retrato feminino, aquele que devolve algo por dentro.</p><Link className="vn-bt vn-rv" href="/sobre">Conhecer o fotógrafo <Arrow/></Link></div>
       </section>
     </main>
