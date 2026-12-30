@@ -7896,3 +7896,13 @@ body .design-controls-drawer.is-content-editor #content-panel-inicio .hero-stati
 .review-admin-status{display:inline-flex;margin-bottom:15px;padding:6px 9px;border:1px solid #504a41;border-radius:999px;color:#aaa297;font:600 .56rem/1 var(--font-mono);letter-spacing:.09em;text-transform:uppercase}.review-admin-status.is-answered{border-color:#777064;color:#e2dbcf}.review-admin-card.is-dismissed{opacity:.78}.review-admin-card.is-dismissed blockquote{min-height:48px}
 .gallery-cover-preview-editor.empty .gallery-cover-preview-copy{opacity:.3}
 @media(max-width:760px){.gallery-cover-preview-copy{left:18px;right:18px;bottom:18px}.gallery-cover-preview-copy strong{font-size:clamp(1.8rem,10vw,3.5rem)}}
+
+/* Escolha da proteção das provas */
+.proof-protection{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px;padding:0;border:0}
+.proof-protection legend{margin-bottom:8px;color:var(--text-muted);font-size:.73rem}
+.proof-protection label{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid rgba(255,255,255,.14);border-radius:10px;cursor:pointer}
+.proof-protection label:has(:checked){border-color:var(--accent)}
+.proof-protection input{width:auto;margin:3px 0 0;accent-color:var(--accent)}
+.proof-protection strong{display:block;color:var(--text);font-size:.78rem}
+.proof-protection small{color:var(--text-muted);font-size:.7rem;line-height:1.4}
+@media(max-width:560px){.proof-protection{grid-template-columns:1fr}}

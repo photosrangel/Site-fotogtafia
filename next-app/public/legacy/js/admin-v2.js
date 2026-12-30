@@ -5758,6 +5758,7 @@ async function uploadSessionPhotos(files, tipo) {
   }
 
   if (!validos.length) return;
+  const protecao = document.querySelector('input[name="prova-protecao"]:checked')?.value;
 
   return withOperationLock(
     `session-upload:${currentSession.id}:${tipo}`,
@@ -5817,7 +5818,8 @@ async function uploadSessionPhotos(files, tipo) {
           file,
           sessionId: currentSession.id,
           type: tipo,
-          sortOrder: nextOrder
+          sortOrder: nextOrder,
+          protection: protecao
         });
 
         if (result.error) {

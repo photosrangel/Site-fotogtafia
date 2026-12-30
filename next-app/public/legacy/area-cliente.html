@@ -65,6 +65,11 @@
   }
   /* Provas novas já trazem a marca gravada na imagem. */
   .protegida.com-marca::before { content: none; }
+  /* Faixa deslizante: a foto nítida só aparece dentro da faixa. */
+  .com-faixa { --faixa-largura: 25%; --faixa-x: 37.5%; }
+  .com-faixa img.faixa-nitida { position:absolute; inset:0; z-index:1; width:100%; height:100%; max-width:none; max-height:none; pointer-events:none; clip-path:inset(0 calc(100% - var(--faixa-largura) - var(--faixa-x)) 0 var(--faixa-x)); }
+  .lightbox-photo-protected.com-faixa { cursor:ew-resize; touch-action:pan-y; }
+  .lightbox-photo-protected.com-faixa::after { content:'‹ ›'; position:absolute; z-index:2; bottom:14px; left:calc(var(--faixa-x) + var(--faixa-largura) / 2); transform:translateX(-50%); padding:5px 12px 7px; border-radius:999px; background:rgba(0,0,0,.6); color:#fff; font:600 .95rem/1 var(--font-mono); white-space:nowrap; pointer-events:none; }
   .lightbox-photo-protected { position: relative; display: inline-flex; max-width: 100%; max-height: calc(100dvh - 150px); }
   .lightbox-photo-protected img { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 150px); object-fit: contain; }
   .delivery-premium { animation: deliveryReveal .8s cubic-bezier(.22,.61,.36,1) both; }
@@ -1134,6 +1139,7 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import JSZip from 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, TURNSTILE_SITE_KEY } from './js/supabase-config.js';
+import { isBandProof, readBandProof, showBlob } from '/legacy/js/features/sessions/proof-band.js';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { storageKey: 'photosrangel-client-auth-v1' }
@@ -1241,7 +1247,52 @@ function mensagemErroTurnstile(error) {
   return 'Não foi possível concluir agora. Verifique sua internet e tente novamente.';
 }
 
-const classeMarca = url => /-marca\.\w+(\?|$)/.test(url || '') ? ' com-marca' : '';
+const classeMarca = url => isBandProof(url) ? ' com-marca com-faixa'
+  : /-marca\.\w+(\?|$)/.test(url || '') ? ' com-marca' : '';
+
+// Faixa deslizante: a imagem base está desfocada e só a faixa mostra a parte nítida.
+const provasNitidas = new Map();
+function mostrarFaixa(el, url) {
+  if (!provasNitidas.has(url)) {
+    const leitura = readBandProof(url);
+    leitura.catch(() => provasNitidas.delete(url));
+    provasNitidas.set(url, leitura);
+  }
+  provasNitidas.get(url).then(blob => {
+    const img = document.createElement('img');
+    img.className = 'faixa-nitida';
+    img.alt = '';
+    showBlob(img, blob);
+    el.append(img);
+  }).catch(error => console.error('[area-cliente] faixa:', error));
+}
+
+function ativarArrastoFaixa(el) {
+  const LARGURA = 25; // % da foto; igual a --faixa-largura no CSS
+  let posicao = (100 - LARGURA) / 2;
+  let inicioX = null;
+  let inicioPosicao = 0;
+  const mover = valor => {
+    posicao = Math.min(100 - LARGURA, Math.max(0, valor));
+    el.style.setProperty('--faixa-x', `${posicao}%`);
+  };
+  const percentagem = event => {
+    const area = el.getBoundingClientRect();
+    return (event.clientX - area.left) / area.width * 100;
+  };
+  el.addEventListener('pointerdown', event => {
+    if (event.button) return;
+    const x = percentagem(event);
+    if (x < posicao || x > posicao + LARGURA) mover(x - LARGURA / 2);
+    inicioX = x;
+    inicioPosicao = posicao;
+    el.setPointerCapture(event.pointerId);
+  });
+  el.addEventListener('pointermove', event => {
+    if (inicioX !== null) mover(inicioPosicao + percentagem(event) - inicioX);
+  });
+  ['pointerup', 'pointercancel'].forEach(tipo => el.addEventListener(tipo, () => { inicioX = null; }));
+}
 
 // Bloqueia o menu de botão direito e o "arrastar para salvar" em qualquer
 // foto marcada como protegida (prova/seleção) — sem afetar o resto da página.
@@ -1271,6 +1322,7 @@ function sairAreaCliente() {
   document.getElementById('cliente-titulo').textContent = '';
   document.getElementById('cliente-status').textContent = '';
   document.getElementById('acesso-form').reset();
+  provasNitidas.clear();
   acessoMsg.textContent = '';
   acessoMsg.className = 'msg';
   galeriaScreen.style.display = 'none';
@@ -1647,6 +1699,13 @@ function mostrarGaleria() {
     </section>
   `;
 
+  const faixasVisiveis = new IntersectionObserver(entradas => entradas.forEach(({ isIntersecting, target }) => {
+    if (!isIntersecting) return;
+    faixasVisiveis.unobserve(target);
+    mostrarFaixa(target, ensaioAtual.fotos[Number(target.dataset.index)].url);
+  }), { rootMargin: '300px' });
+  document.querySelectorAll('.foto-selecionavel.com-faixa').forEach(el => faixasVisiveis.observe(el));
+
   document.querySelectorAll('.foto-selecionavel').forEach((el) => {
     // Clique na caixinha: seleciona/desmarca, sem abrir o visualizador
     el.querySelector('.check-box').addEventListener('click', (e) => {
@@ -1837,6 +1896,11 @@ function mostrarFotoLightbox() {
       ${mostrarVizinhas ? `<button type="button" class="selection-lightbox-slide selection-lightbox-neighbor" data-lightbox-neighbor="next" aria-label="Ver próxima fotografia">${vizinha(proxima)}</button>` : '<span></span>'}
     </div>
   `;
+  const faixaAtual = lightboxSelStage.querySelector('.lightbox-photo-protected.com-faixa');
+  if (faixaAtual) {
+    ativarArrastoFaixa(faixaAtual);
+    mostrarFaixa(faixaAtual, foto.url);
+  }
   lightboxSelCounter.textContent = `${indiceAtualLightbox + 1} / ${fotos.length}`;
   if (modoLightbox === 'selecao') atualizarBotaoLightbox(foto);
 }
@@ -1867,6 +1931,7 @@ lightboxSelStage.addEventListener('touchstart',event=>{
 },{passive:true});
 lightboxSelStage.addEventListener('touchend',event=>{
   if(!lightboxSel.classList.contains('is-open'))return;
+  if(event.target.closest('.lightbox-photo-protected.com-faixa'))return; // aqui o dedo move a faixa
   const touch=event.changedTouches[0];
   const deltaX=touch.clientX-lightboxTouchStartX;
   const deltaY=touch.clientY-lightboxTouchStartY;

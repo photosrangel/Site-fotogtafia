@@ -1,3 +1,5 @@
+import { revealBandProofs } from './proof-band.js';
+
 export function normalizeSessionStatus(status) {
   if (status === 'selecionado') return 'selecao_finalizada';
   if (status === 'entregue') return 'fotos_disponiveis';
@@ -90,6 +92,7 @@ export function renderSessionDetailUI({
     ? finais.map((photo, index) => renderPhoto(photo, index, false)).join('')
     : '<p class="panel-copy" style="grid-column:1/-1;padding:10px;">Nenhuma foto final enviada ainda.</p>';
 
+  revealBandProofs($('prova-grid'));
   $('prova-grid').querySelectorAll('[data-delete-session-photo]').forEach(button => {
     button.addEventListener('click', event => {
       event.stopPropagation();

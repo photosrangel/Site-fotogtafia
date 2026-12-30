@@ -1350,6 +1350,11 @@ Um espaço reservado só para você.</textarea>
     </button>
 
     <div class="session-stage-body" id="session-provas-body" hidden>
+      <fieldset class="proof-protection">
+        <legend>Proteção das próximas provas</legend>
+        <label><input type="radio" name="prova-protecao" value="marca" checked> <span><strong>Marca d'água</strong><small>Foto inteira visível, com a marca por cima.</small></span></label>
+        <label><input type="radio" name="prova-protecao" value="faixa"> <span><strong>Faixa deslizante</strong><small>Foto desfocada, com uma faixa nítida que a cliente arrasta.</small></span></label>
+      </fieldset>
       <div class="upload-drop">
         <input id="upload-prova" type="file" multiple accept="image/*">
         <label for="upload-prova">

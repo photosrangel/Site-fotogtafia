@@ -5,10 +5,18 @@ export async function watermarkProof(file) {
   const canvas = document.createElement('canvas');
   canvas.width = bitmap.width;
   canvas.height = bitmap.height;
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(bitmap, 0, 0);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0);
   bitmap.close();
+  drawMark(canvas);
 
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, file.type, .9));
+  if (!blob) throw new Error('Não foi possível gravar a marca de água.');
+  return new File([blob], file.name, { type: blob.type });
+}
+
+export function drawMark(canvas, { alpha = 1, lines = true } = {}) {
+  const ctx = canvas.getContext('2d');
+  ctx.globalAlpha = alpha;
   const scale = Math.max(canvas.width, canvas.height) / 560;
   const w = 120, h = 64;
   ctx.scale(scale, scale);
@@ -23,7 +31,7 @@ export async function watermarkProof(file) {
       ctx.beginPath();
       ctx.moveTo(0, 0); ctx.lineTo(w, h);
       ctx.moveTo(w, 0); ctx.lineTo(0, h);
-      ctx.stroke();
+      if (lines) ctx.stroke();
       ctx.setLineDash([]);
       ctx.translate(60, 32); ctx.rotate(-Math.PI / 9); ctx.translate(-60, -32);
       ctx.lineWidth = 1.5;
@@ -34,8 +42,4 @@ export async function watermarkProof(file) {
       ctx.restore();
     }
   }
-
-  const blob = await new Promise(resolve => canvas.toBlob(resolve, file.type, .9));
-  if (!blob) throw new Error('Não foi possível gravar a marca de água.');
-  return new File([blob], file.name, { type: blob.type });
 }

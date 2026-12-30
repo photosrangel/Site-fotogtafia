@@ -1,3 +1,4 @@
+import { revealBandProofs } from './proof-band.js';
 /** Renderização dos cartões de Ensaios/Clientes sem alterar a UI atual. */
 export function renderSessionsUI({
   $,
@@ -53,6 +54,7 @@ export function renderSessionsUI({
       </div>
     </article>
   `).join('');
+  revealBandProofs(container);
 
   container.querySelectorAll('.session-admin-card').forEach(card => {
     card.addEventListener('click', () => openSessionModal(card.dataset.sessionId));
