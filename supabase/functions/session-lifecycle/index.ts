@@ -10,19 +10,18 @@ async function sendPendingAlert(session:any){const key=Deno.env.get('RESEND_API_
 Deno.serve(async req=>{
   if(req.method==='OPTIONS')return new Response('ok',{headers:cors});
   if(req.method!=='POST')return new Response('Method Not Allowed',{status:405,headers:cors});
-  const secret=Deno.env.get('CRON_SECRET');
-  if(!secret)return Response.json(
-    {ok:false,error:'CRON_SECRET não configurado. Rotina não executada.'},
-    {status:500,headers:{...cors,'Content-Type':'application/json'}}
-  );
-  if(req.headers.get('x-cron-secret')!==secret)return new Response('Unauthorized',{status:401,headers:cors});
-  try {
   const client=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  // O segredo da tarefa diária vive no Vault do banco de dados.
+  const {data:authorized}=await client.rpc('cron_secret_valido',{p_secret:req.headers.get('x-cron-secret')||''});
+  if(authorized!==true)return new Response('Unauthorized',{status:401,headers:cors});
+  try {
   const now=new Date();
   const {data:sessions,error}=await client.from('ensaios').select('*');
   if(error)throw error;
-  const results=[];
+  const results=[],failures:string[]=[];
   for(const session of sessions||[]){
+    // Um ensaio com problema não pode parar os restantes.
+    try{
     if(session.status==='aguardando_selecao'){
       const {data:startEvent}=await client.from('admin_activity').select('created_at').eq('activity_type','session_selection_sent').eq('entity_id',String(session.id)).order('created_at',{ascending:true}).limit(1).maybeSingle();
       const startedAt=new Date(startEvent?.created_at||session.updated_at||session.created_at),elapsed=Math.floor((now.getTime()-startedAt.getTime())/86400000),due=elapsed>=15?15:elapsed>=7?7:elapsed>=3?3:0;
@@ -31,7 +30,7 @@ Deno.serve(async req=>{
     }
     if(!session.expires_at)continue;
     const expiry=new Date(session.expires_at);const days=Math.ceil((expiry.getTime()-now.getTime())/86400000);
-    if(session.expired_at){
+    if(session.expired_at&&days<=0){
       const deletionAt=session.deletion_scheduled_at?new Date(session.deletion_scheduled_at):null;
       if(deletionAt&&deletionAt.getTime()<=now.getTime()){
         const {data:photos,error:photosError}=await client.from('fotos').select('id,url').eq('ensaio_id',session.id);
@@ -51,11 +50,13 @@ Deno.serve(async req=>{
     // mesmo dia quando restar somente um dia.
     const warnings=days<=1?[1]:[7];
     for(const warning of warnings){const field=`expiry_warning_${warning}_sent_at`;if(days>0&&days<=warning&&!session[field]){const sent=await sendExpiryEmail(session,days);if(sent)await client.from('ensaios').update({[field]:now.toISOString()}).eq('id',session.id);results.push({id:session.id,warning,days_remaining:days,email_sent:sent})}}
-    if(days<=0){const deletionAt=new Date(now.getTime()+3*86400000);const {error:expireError}=await client.from('ensaios').update({expired_at:now.toISOString(),deletion_scheduled_at:deletionAt.toISOString(),status:'expirado'}).eq('id',session.id);if(expireError)throw expireError;await client.from('admin_activity').insert({activity_type:'session_expired',title:`Galeria expirada: ${session.titulo}`,detail:`Fotografias agendadas para remoção em ${deletionAt.toLocaleDateString('pt-PT')}.`,entity_type:'ensaio',entity_id:String(session.id),severity:'warning'});results.push({id:session.id,expired:true,deletion_scheduled_at:deletionAt.toISOString()})}
+    if(days<=0){const deletionAt=new Date(now.getTime()+3*86400000);const {error:expireError}=await client.from('ensaios').update({expired_at:now.toISOString(),deletion_scheduled_at:deletionAt.toISOString()}).eq('id',session.id);if(expireError)throw expireError;await client.from('admin_activity').insert({activity_type:'session_expired',title:`Galeria expirada: ${session.titulo}`,detail:`Fotografias agendadas para remoção em ${deletionAt.toLocaleDateString('pt-PT')}.`,entity_type:'ensaio',entity_id:String(session.id),severity:'warning'});results.push({id:session.id,expired:true,deletion_scheduled_at:deletionAt.toISOString()})}
+    }catch(error){failures.push(`${session.titulo||session.id}: ${(error as any)?.message||'falha desconhecida'}`)}
   }
-  return Response.json({ok:true,processed:results},{headers:{...cors,'Content-Type':'application/json'}});
+  if(failures.length)await sendFailureAlert(failures.join(' | '));
+  return Response.json({ok:!failures.length,processed:results,failed:failures.length},{headers:{...cors,'Content-Type':'application/json'}});
   } catch(error) {
-    const message=error instanceof Error?error.message:'Falha interna desconhecida.';
+    const message=(error as any)?.message||'Falha interna desconhecida.';
     await sendFailureAlert(message);
     return Response.json({ok:false,error:'Falha na rotina diária.'},{status:500,headers:{...cors,'Content-Type':'application/json'}});
   }

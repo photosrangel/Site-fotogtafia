@@ -44,7 +44,7 @@ export function renderSessionsUI({
 
       <div class="gallery-card-controls">
         <span class="status-pill ${session.status === 'preparando' ? 'draft' : 'published'}">
-          ${esc(statusLabel(session.status))}
+          ${esc(session.expires_at && new Date(session.expires_at) <= new Date() ? 'Prazo encerrado' : statusLabel(session.status))}
         </span>
 
         <div class="card-actions gallery-card-actions">

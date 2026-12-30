@@ -13,7 +13,6 @@ const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') || ''
 const EMAIL_FROM = Deno.env.get('EMAIL_FROM') || ''
 const PHOTOGRAPHER_EMAIL = Deno.env.get('PHOTOGRAPHER_EMAIL') || ''
 const SITE_URL = (Deno.env.get('SITE_URL') || 'https://photosrangel.pt').replace(/\/$/, '')
-const ADMIN_USER_ID = Deno.env.get('ADMIN_USER_ID') || ''
 
 const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -92,7 +91,9 @@ async function requireAdmin(req: Request) {
   const { data, error } = await client.auth.getUser()
   const user = error ? null : data?.user
   if (!user) return null
-  if (ADMIN_USER_ID && user.id !== ADMIN_USER_ID) return null
+  // O banco confirma a conta e o código de dois passos (aal2).
+  const { data: isAdmin } = await client.rpc('is_admin')
+  if (isAdmin !== true) return null
   return user
 }
 

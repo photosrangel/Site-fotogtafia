@@ -5569,7 +5569,7 @@ function renderSessionDetail() {
 
 }
 
-async function estenderPrazoEnsaio(){if(!currentSession)return;const days=clampNumber(prompt('Quantos dias deseja acrescentar?', '30'),1,365,30);const currentExpiry=currentSession.expires_at?new Date(currentSession.expires_at):null;const base=currentExpiry&&currentExpiry.getTime()>Date.now()?currentExpiry:new Date();base.setDate(base.getDate()+days);const payload={status:'fotos_disponiveis',expires_at:base.toISOString(),expired_at:null,deletion_scheduled_at:null};const {data,error}=await updateSessionAndReturn(currentSession.id,payload);if(error)return flash(error.message,'erro');currentSession=data||{...currentSession,...payload};flash(`Prazo estendido por ${days} dias.`,'sucesso');renderSessionDetail()}
+async function estenderPrazoEnsaio(){if(!currentSession)return;const days=clampNumber(prompt('Quantos dias deseja acrescentar?', '30'),1,365,30);const currentExpiry=currentSession.expires_at?new Date(currentSession.expires_at):null;const base=currentExpiry&&currentExpiry.getTime()>Date.now()?currentExpiry:new Date();base.setDate(base.getDate()+days);const payload={status:'fotos_disponiveis',expires_at:base.toISOString(),expired_at:null,deletion_scheduled_at:null,expiry_warning_7_sent_at:null,expiry_warning_1_sent_at:null};const {data,error}=await updateSessionAndReturn(currentSession.id,payload);if(error)return flash(error.message,'erro');currentSession=data||{...currentSession,...payload};flash(`Prazo estendido por ${days} dias.`,'sucesso');renderSessionDetail()}
 
 
 function configurarOrdenacaoFotosEnsaio(grid) {
