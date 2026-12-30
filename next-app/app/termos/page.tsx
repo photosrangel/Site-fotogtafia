@@ -16,7 +16,7 @@ export default function TermsPage() {
       <h2>5. Seleção e entrega</h2><p>Após a confirmação, a seleção poderá tornar-se definitiva para início da edição. O cliente deve descarregar os arquivos finais no prazo informado e conservar uma cópia própria após a entrega.</p>
       <h2>6. Condutas proibidas</h2><p>Não é permitido contornar controles de acesso, explorar falhas, realizar acessos automatizados abusivos, interferir no site ou utilizar dados e imagens de terceiros sem autorização.</p>
       <h2>7. Serviços externos</h2><p>O funcionamento depende de serviços de alojamento, armazenamento, segurança, verificação e e-mail. Poderão ocorrer indisponibilidades temporárias por manutenção ou eventos fora do controlo razoável.</p>
-      <h2>8. Privacidade</h2><p>O tratamento de dados está explicado na <Link href="/privacidade">Política de Privacidade</Link>. O visitante pode rever escolhas opcionais através de “Definições de privacidade”.</p>
+      <h2>8. Privacidade</h2><p>O tratamento de dados está explicado na <Link href="/privacidade">Política de Privacidade</Link>. O visitante pode rever escolhas opcionais através de <a href="#definicoes-privacidade">“Definições de privacidade”</a>.</p>
       <h2>9. Contacto</h2><p>Dúvidas podem ser enviadas para <a href="mailto:rangelsantos1812@gmail.com">rangelsantos1812@gmail.com</a>.</p>
       <p><Link href="/">Voltar ao site</Link> · <Link href="/privacidade">Consultar a Política de Privacidade</Link></p>
     </main><PublicFooter footerText="Rangel Santos Fotografia" instagram="https://instagram.com/photosrangel" whatsapp="351931159748" /></div>;

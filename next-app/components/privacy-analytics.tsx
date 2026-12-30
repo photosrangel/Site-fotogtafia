@@ -32,6 +32,17 @@ export function PrivacyAnalytics() {
   const [analyticsDraft, setAnalyticsDraft] = useState(false);
 
   useEffect(() => { const stored = readChoice(); setChoice(stored); setAnalyticsDraft(stored?.analytics || false); setReady(true); }, []);
+  // Qualquer ligação para #definicoes-privacidade (rodapé, política, termos) abre este painel.
+  useEffect(() => {
+    const open = (event: MouseEvent) => {
+      if (!(event.target as Element | null)?.closest?.('a[href="#definicoes-privacidade"]')) return;
+      event.preventDefault();
+      setAnalyticsDraft(readChoice()?.analytics || false);
+      setPreferences(true);
+    };
+    document.addEventListener('click', open);
+    return () => document.removeEventListener('click', open);
+  }, []);
   if (!ready) return null;
 
   const decide = (analytics: boolean) => { try { setChoice(saveChoice(analytics)); setAnalyticsDraft(analytics); } finally { setPreferences(false); } };
