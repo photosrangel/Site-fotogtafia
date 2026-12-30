@@ -53,7 +53,9 @@ export default async function HomePage() {
   const aboutText = about.content.conteudo || {};
   const portrait = legacyMediaUrl(ownFigure ? aboutText.portrait_url : hero.desktop_image, 'images/hero-bg.jpg');
   const portraitTel = ownFigure ? portrait : legacyMediaUrl(hero.mobile_image, 'images/hero-bg-mobile.jpg');
-  const focus = { '--foco-pc': `${hero.static_focus_x ?? 50}% ${hero.static_focus_y ?? 50}%`, '--foco-tel': `${hero.static_mobile_focus_x ?? hero.static_focus_x ?? 50}% ${hero.static_mobile_focus_y ?? hero.static_focus_y ?? 50}%` } as CSSProperties;
+  /* O enquadramento guardado no Admin (60/81 e 63/63) era o do desenho anterior: é o ponto zero deste, e os ajustes somam-se. */
+  const shift = (value: unknown, zero: number, natural: number) => Math.min(100, Math.max(0, natural + (Number(value ?? zero) - zero)));
+  const focus = { '--foco-pc': `${shift(hero.static_focus_x, 60, 92)}% ${shift(hero.static_focus_y, 81, 30)}%`, '--foco-tel': `${shift(hero.static_mobile_focus_x ?? hero.static_focus_x, 63, 90)}% ${shift(hero.static_mobile_focus_y ?? hero.static_focus_y, 63, 8)}%` } as CSSProperties;
 
   const recentButton = String(recent.button?.text || 'Galeria completa →');
   const [featuredFirst, ...featuredRest] = (featured?.title || '').split(/\s+/);

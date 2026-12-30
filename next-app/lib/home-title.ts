@@ -9,7 +9,7 @@ export function titleLines(title: string): string[][] {
 /* Medidas aprovadas para "Você, como / sempre foi."; textos maiores encolhem na mesma proporção. */
 export function titleSizes(lines: string[][]) {
   const words = lines.flat();
-  const line = Math.max(9, ...lines.map(item => item.join(' ').length));
+  const line = Math.max(11, ...lines.map(item => item.join(' ').length));
   const word = Math.max(5, ...words.map(item => item.length));
   return {
     '--f-pc': `min(${(21.4 * 11 / line).toFixed(2)}vw,${(90 / Math.max(2, lines.length)).toFixed(2)}svh)`,
