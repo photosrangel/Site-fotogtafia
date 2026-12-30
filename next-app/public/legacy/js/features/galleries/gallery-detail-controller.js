@@ -15,7 +15,7 @@ export function renderGalleryPhotosUI({
     <div class="admin-photo ${gallery.cover_url === photo.image_url ? 'admin-photo-cover' : ''} ${photo.published ? 'photo-is-published' : 'photo-is-hidden'}"
       data-photo-id="${attr(photo.id)}" draggable="true"
       title="Arraste para reorganizar ou clique na fotografia para definir como capa">
-      <img src="${attr(photo.image_url)}" alt="${attr(photo.alt_text || gallery.title || '')}" loading="lazy"
+      <img src="${attr(photo.thumb_url || photo.image_url)}" alt="${attr(photo.alt_text || gallery.title || '')}" loading="lazy"
         onerror="this.parentElement.classList.add('photo-load-error')">
       <span class="photo-order">${index + 1}</span>
       ${gallery.cover_url === photo.image_url ? '<span class="photo-cover-label">CAPA</span>' : ''}

@@ -66,3 +66,56 @@ test('entrada: a verificação dupla da sessão não devolve ao ecrã de login',
   assert.deepEqual(escritas, []);
   await context.close();
 });
+
+test('envio: cria as versões leves ao lado do original, e apagar leva as três', async () => {
+  const context = await browser.newContext();
+  const enviados = new Map(), linhas = [], apagados = [];
+  await context.route('**/*', async route => {
+    const request = route.request(), url = new URL(request.url());
+    if (url.pathname.endsWith('/supabase-config.js')) return route.fulfill({ contentType: 'text/javascript', body: `export const SUPABASE_URL='${API}';export const SUPABASE_ANON_KEY='teste';` });
+    if (url.origin === SITE) return route.continue();
+    if (url.hostname === 'cdn.jsdelivr.net') return route.fulfill({ contentType: 'text/javascript', headers: CORS, body: supabaseLib });
+    if (url.origin !== API) return route.abort();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    if (request.method() === 'DELETE') { apagados.push(request.postDataJSON().prefixes); return route.fulfill({ headers: CORS, json: request.postDataJSON().prefixes.map(name => ({ name })) }); }
+    if (url.pathname.startsWith('/storage/')) { enviados.set(decodeURIComponent(url.pathname.split('/object/')[1]), (request.postDataBuffer() || '').toString('latin1')); return route.fulfill({ headers: CORS, json: { Key: 'x' } }); }
+    if (request.method() === 'GET') return route.fulfill({ headers: CORS, json: [] });
+    linhas.push(request.postDataJSON());
+    return route.fulfill({ status: 201, headers: CORS, json: [] });
+  });
+  const page = await context.newPage();
+  await page.goto(`${SITE}/legacy/area-cliente.html`);
+  const medidas = await page.evaluate(async () => {
+    const tela = document.createElement('canvas'); tela.width = 3000; tela.height = 2000;
+    const ctx = tela.getContext('2d');
+    for (let i = 0; i < 4000; i += 1) { ctx.fillStyle = `hsl(${i * 7} 60% 50%)`; ctx.fillRect(Math.random() * 3000, Math.random() * 2000, 60, 60); }
+    const file = new File([await new Promise(r => tela.toBlob(r, 'image/jpeg', .98))], 'x.jpg', { type: 'image/jpeg' });
+    const { uploadGalleryPhoto } = await import('/legacy/js/features/galleries/gallery-upload-service.js');
+    const { uploadSessionPhoto } = await import('/legacy/js/features/sessions/session-upload-service.js');
+    const { removeFromBucket } = await import('/legacy/js/core/storage-service.js');
+    const { makePhotoVersions } = await import('/legacy/js/core/photo-versions.js');
+    const erros = [];
+    const enviar = async promessa => { const { error } = await promessa; if (error) erros.push(error.message); };
+    await enviar(uploadGalleryPhoto({ bucket: 'site-gallery', path: 'g/1.jpg', file, gallery: { id: 'g', title: 'T', published: true }, sortOrder: 1 }));
+    for (const [n, type, protection] of [[1, 'final'], [2, 'prova', 'marca'], [3, 'prova', 'faixa']]) await enviar(uploadSessionPhoto({ bucket: 'fotos', path: `e/${n}.jpg`, file, sessionId: 'e', type, sortOrder: n, protection }));
+    await removeFromBucket('fotos', ['e/1.jpg']);
+    const versoes = await makePhotoVersions(file);
+    const lado = async blob => { const b = await createImageBitmap(blob); return [b.width, b.height, blob.type]; };
+    // Como no Safari, que não cria WebP: a foto segue sem versões.
+    const original = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (fim, tipo, q) { return original.call(this, fim, tipo === 'image/webp' ? 'image/png' : tipo, q); };
+    await enviar(uploadGalleryPhoto({ bucket: 'site-gallery', path: 'g/safari.jpg', file, gallery: { id: 'g', title: 'T' }, sortOrder: 2 }));
+    return { erros, exibicao: await lado(versoes.display), miniatura: await lado(versoes.thumb) };
+  });
+  assert.deepEqual(medidas, { erros: [], exibicao: [2560, 1707, 'image/webp'], miniatura: [900, 600, 'image/webp'] });
+  assert.deepEqual([...enviados.keys()].sort(), ['fotos/e/1-exibicao.webp', 'fotos/e/1-miniatura.webp', 'fotos/e/1.jpg', 'fotos/e/2-marca-exibicao.webp', 'fotos/e/2-marca-miniatura.webp', 'fotos/e/2-marca.jpg', 'fotos/e/3-faixa.jpg', 'site-gallery/g/1-exibicao.webp', 'site-gallery/g/1-miniatura.webp', 'site-gallery/g/1.jpg', 'site-gallery/g/safari.jpg']);
+  const publica = `${API}/storage/v1/object/public`;
+  assert.equal(linhas[0].display_url, `${publica}/site-gallery/g/1-exibicao.webp`);
+  assert.equal(linhas[1].thumb_url, `${publica}/fotos/e/1-miniatura.webp`);
+  assert.equal(linhas[3].thumb_url, undefined, 'a prova com faixa não pode ter versões');
+  assert.equal(linhas[4].display_url, null);
+  const cache = nome => enviados.get(nome).match(/name="cacheControl"\r\n\r\n(\d+)/)?.[1];
+  assert.deepEqual(['site-gallery/g/1.jpg', 'site-gallery/g/1-miniatura.webp', 'fotos/e/1.jpg', 'fotos/e/1-exibicao.webp'].map(cache), ['31536000', '31536000', '3600', '3600']);
+  assert.deepEqual(apagados, [['e/1.jpg', 'e/1-exibicao.webp', 'e/1-miniatura.webp']]);
+  await context.close();
+});

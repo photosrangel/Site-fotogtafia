@@ -13,7 +13,7 @@ export async function listSessionPhotosForSessions(sessionIds) {
   if (!sessionIds?.length) return { data: [], error: null };
   return supabase
     .from('fotos')
-    .select('id, ensaio_id, url, tipo, ordem, created_at')
+    .select('id, ensaio_id, url, thumb_url, tipo, ordem, created_at')
     .in('ensaio_id', sessionIds)
     .order('ordem', { ascending: true })
     .order('created_at', { ascending: true });

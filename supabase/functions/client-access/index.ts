@@ -41,14 +41,54 @@ function storagePath(url: string, bucket: string) {
   return null;
 }
 
-// Endereços temporários (1 hora) para as fotos devolvidas pelo banco. Devolve null se falhar.
-async function signPhotos(db: any, photos: Array<{ id: string; url?: string }>) {
+type Photo = { id: string; url?: string; display_url?: string | null; thumb_url?: string | null };
+const LINK_SECONDS = 3600;
+const MIN_SECONDS_LEFT = 20 * 60;
+
+// Endereços temporários (1 hora). Enquanto um endereço tiver mais de 20 minutos pela frente é reutilizado,
+// para o navegador e a CDN não voltarem a buscar a mesma foto. O acesso já foi confirmado antes de chegar aqui.
+async function photoLinks(db: any, ensaioId: string, paths: string[]) {
+  const links = new Map<string, string>();
+  const reusable = new Date(Date.now() + MIN_SECONDS_LEFT * 1000).toISOString();
+  const { data: saved } = await db.from('signed_photo_links').select('path,url').eq('ensaio_id', ensaioId).gt('expires_at', reusable);
+  const wanted = new Set(paths);
+  for (const item of saved || []) if (wanted.has(item.path)) links.set(item.path, item.url);
+
+  const missing = [...wanted].filter(path => !links.has(path));
+  // Contado antes de assinar: o registo nunca promete mais tempo do que o endereço tem.
+  const expires_at = new Date(Date.now() + LINK_SECONDS * 1000).toISOString();
+  const rows: Array<Record<string, string>> = [];
+  for (let i = 0; i < missing.length; i += 500) {
+    const part = missing.slice(i, i + 500);
+    const { data: signed, error } = await db.storage.from('fotos').createSignedUrls(part, LINK_SECONDS);
+    if (error || !signed || signed.length !== part.length) return null;
+    signed.forEach((item: any, index: number) => {
+      if (!item?.signedUrl) return;
+      links.set(part[index], item.signedUrl);
+      rows.push({ ensaio_id: ensaioId, path: part[index], url: item.signedUrl, expires_at });
+    });
+  }
+  if (rows.length) {
+    const { error } = await db.from('signed_photo_links').upsert(rows, { onConflict: 'ensaio_id,path' });
+    if (error) console.error('signed_photo_links:', error.message);
+  }
+  return links;
+}
+
+// Devolve as fotos com endereços temporários: o original (para baixar) e, se existirem, as versões leves. Null se falhar.
+async function signPhotos(db: any, ensaioId: string, photos: Photo[]) {
   if (!photos.length) return [];
-  const paths = photos.map(photo => storagePath(photo.url || '', 'fotos'));
-  if (paths.some(path => !path)) return null;
-  const { data: signed, error } = await db.storage.from('fotos').createSignedUrls(paths as string[], 3600);
-  if (error || !signed || signed.length !== photos.length) return null;
-  return photos.map((photo, index) => ({ ...photo, url: signed[index]?.signedUrl }));
+  const { data: versions } = await db.from('fotos').select('id,display_url,thumb_url').eq('ensaio_id', ensaioId);
+  const versionsById = new Map<string, Photo>((versions || []).map((item: Photo) => [item.id, item]));
+  const items = photos.map(photo => {
+    const light = versionsById.get(photo.id);
+    return { photo, url: storagePath(photo.url || '', 'fotos'), display_url: storagePath(light?.display_url || '', 'fotos'), thumb_url: storagePath(light?.thumb_url || '', 'fotos') };
+  });
+  if (items.some(item => !item.url)) return null;
+  const links = await photoLinks(db, ensaioId, items.flatMap(item => [item.url, item.display_url, item.thumb_url]).filter(Boolean) as string[]);
+  if (!links || items.some(item => !links.has(item.url!))) return null;
+  const link = (path: string | null) => (path && links.get(path)) || null;
+  return items.map(({ photo, ...paths }) => ({ ...photo, url: link(paths.url)!, display_url: link(paths.display_url), thumb_url: link(paths.thumb_url) }));
 }
 
 function premiumEmail(name: string | null, sessions: Array<{ titulo: string; slug: string; url: string }>) {
@@ -101,9 +141,9 @@ Deno.serve(async req => {
     const { data: access, error: accessError } = await db.rpc('client_access_login_internal', { p_slug: slug, p_codigo: codigo, p_ip_hash: ipHash, p_pair_hash: pairHash });
     if (accessError) return reply({ erro: 'Não foi possível verificar o acesso agora.' }, 500);
     if (access?.erro) return reply(access, access.rate_limited ? 429 : 401);
-    const fotos = await signPhotos(db, access?.fotos || []);
+    const fotos = await signPhotos(db, String(access?.id || ''), access?.fotos || []);
     if (!fotos) return reply({ erro: 'Não foi possível carregar as fotografias agora.' }, 500);
-    return reply({ fotos: fotos.map(foto => ({ id: foto.id, url: foto.url })) });
+    return reply({ fotos: fotos.map(({ id, url, display_url, thumb_url }) => ({ id, url, display_url, thumb_url })) });
   }
 
   if (action === 'review') {
@@ -191,7 +231,7 @@ Deno.serve(async req => {
   if (sessionMeta) Object.assign(data, sessionMeta);
   const { data: publicSettings } = await db.from('site_settings').select('google_review_url').limit(1).maybeSingle();
   data.google_review_url = publicSettings?.google_review_url || '';
-  data.fotos = await signPhotos(db, Array.isArray(data?.fotos) ? data.fotos : []);
+  data.fotos = await signPhotos(db, String(data.id), Array.isArray(data?.fotos) ? data.fotos : []);
   if (!data.fotos) return reply({ erro: 'Não foi possível carregar as fotografias agora.' }, 500);
   const accessDetail = ['fotos_disponiveis', 'entregue'].includes(String(data?.status))
     ? 'A cliente entrou e visualizou as fotografias finais.'

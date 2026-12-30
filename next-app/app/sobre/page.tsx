@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 import '../paginas.css';
 import { Shell } from '@/components/home/shell';
 import { getNativePageData,legacyMediaUrl } from '@/lib/site-content';
+import { enlargedPhoto } from '@/lib/site-photo';
 import { instagramContact,whatsappContact } from '@/lib/contacts';
 
 export const metadata:Metadata={title:'Sobre o fotógrafo',description:'Conheça Rangel Santos, fotógrafo de retratos femininos em Vale de Cambra.',alternates:{canonical:'/sobre'},openGraph:{url:'/sobre',images:['/legacy/images/sobre-retrato.jpg']}};
@@ -20,7 +21,7 @@ export default async function AboutPage(){
   const savedMap=new Map(saved.map((item:any)=>[key(item.label),item]));
   const specs=defaults.specs.map(item=>{const match=savedMap.get(key(item.label)) as {label:string;value:string}|undefined;if(match){savedMap.delete(key(item.label));return match}if(item.label==='Baseado em'&&settings.location)return {...item,value:settings.location};if(item.label==='Especialidade'&&settings.specialty)return {...item,value:settings.specialty};return item});
   savedMap.forEach((item:any)=>specs.push(item));
-  const portrait=legacyMediaUrl(c.portrait_url,'images/sobre-retrato.jpg');
+  const portrait=enlargedPhoto(legacyMediaUrl(c.portrait_url,'images/sobre-retrato.jpg'));
   /* O enquadramento padrão do Admin (50/72) era o do desenho anterior: aqui é o ponto zero, e os ajustes somam-se. */
   const shift=(value:unknown,zero:number,natural:number)=>Math.min(100,Math.max(0,natural+Number(value??zero)-zero));
   const focus={objectPosition:`${shift(c.portrait_focus_x,50,50)}% ${shift(c.portrait_focus_y,72,20)}%`} as CSSProperties;

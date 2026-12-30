@@ -36,7 +36,9 @@ Deno.serve(async req=>{
         const {data:photos,error:photosError}=await client.from('fotos').select('id,url').eq('ensaio_id',session.id);
         if(photosError)throw photosError;
         const paths=(photos||[]).map((p:any)=>{try{const u=new URL(p.url);const marker='/fotos/';return u.pathname.includes(marker)?decodeURIComponent(u.pathname.split(marker)[1]):null}catch{return null}}).filter(Boolean);
-        if(paths.length){const {error:storageError}=await client.storage.from('fotos').remove(paths);if(storageError)throw storageError}
+        // Cada foto pode ter versões leves ao lado do original. O Storage aceita 1000 nomes por pedido.
+        const files=paths.flatMap((path:any)=>{const base=path.replace(/\.\w+$/,'');return [path,`${base}-exibicao.webp`,`${base}-miniatura.webp`]});
+        for(let i=0;i<files.length;i+=1000){const {error:storageError}=await client.storage.from('fotos').remove(files.slice(i,i+1000));if(storageError)throw storageError}
         const {error:deleteError}=await client.from('fotos').delete().eq('ensaio_id',session.id);if(deleteError)throw deleteError;
         const {error:finishError}=await client.from('ensaios').update({deletion_scheduled_at:null}).eq('id',session.id);if(finishError)throw finishError;
         const photographerNotified=await sendDeletionEmail(session,(photos||[]).length);

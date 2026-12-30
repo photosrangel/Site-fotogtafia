@@ -18,7 +18,7 @@ async function load(slug:string){
   const db=createSupabasePublicClient();
   const {data}=await db.from('galleries').select('id,title,slug,description,cover_url,cover_focus_x,cover_focus_y,session_type,session_location,session_date_text,credits,cta_text,cta_url,seo_title,seo_description,social_image_url,canonical_slug,published').eq('slug',slug).eq('published',true).maybeSingle();
   if(!data)return null;
-  const {data:photos}=await db.from('gallery_photos').select('id,image_url,alt_text,sort_order').eq('gallery_id',data.id).eq('published',true).order('sort_order');
+  const {data:photos}=await db.from('gallery_photos').select('id,image_url,display_url,alt_text,sort_order').eq('gallery_id',data.id).eq('published',true).order('sort_order');
   return{...data,photos:photos||[]};
 }
 

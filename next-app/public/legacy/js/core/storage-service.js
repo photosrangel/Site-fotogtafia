@@ -20,8 +20,27 @@ export async function createSignedUrlsFromBucket(bucket, paths, expiresIn = 3600
   return supabase.storage.from(bucket).createSignedUrls(paths, expiresIn);
 }
 
+// Nomes das versões leves, sempre ao lado do original.
+export function photoVersionPaths(path) {
+  const base = path.replace(/\.\w+$/, '');
+  return { display: `${base}-exibicao.webp`, thumb: `${base}-miniatura.webp` };
+}
+
+// Apagar uma foto apaga também as versões leves. Nomes que não existem são ignorados pelo Storage.
 export async function removeFromBucket(bucket, paths) {
-  return supabase.storage.from(bucket).remove(paths);
+  const all = [...new Set(paths.flatMap(path => [path, ...Object.values(photoVersionPaths(path))]))];
+  const removed = [];
+  for (let i = 0; i < all.length; i += 1000) {
+    const { data, error } = await supabase.storage.from(bucket).remove(all.slice(i, i + 1000));
+    if (error) return { data: removed, error };
+    removed.push(...(data || []));
+  }
+  return { data: removed, error: null };
+}
+
+// Miniatura das fotos públicas feita pelo próprio site (app/foto).
+export function publicThumbUrl(url, width = 480) {
+  return (url || '').replace(/^https:\/\/[^/]+\/storage\/v1\/object\/public\/site-gallery\//, `/foto/${width}/`);
 }
 
 // Sem limite indicado, o Supabase devolve só 100 arquivos. 1000 é o máximo por pedido.

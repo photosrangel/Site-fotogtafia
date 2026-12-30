@@ -10,7 +10,7 @@ import { titleLines, titleSizes } from '@/lib/home-title';
 import { homeVisualCss } from '@/lib/home-visual';
 import { getPublicGalleryData, getRecentPhotos } from '@/lib/public-gallery';
 import { getPublishedVisualOverrides } from '@/lib/published-design';
-import { photoSrcSet } from '@/lib/site-photo';
+import { enlargedPhoto, photoSrcSet } from '@/lib/site-photo';
 import { getNativePageData, legacyMediaUrl } from '@/lib/site-content';
 
 /*
@@ -37,7 +37,7 @@ export default async function HomePage() {
 
   const title = String(hero.title || 'Retratos que revelam você').trim();
   const lines = titleLines(title);
-  const slides = (Array.isArray(hero.slides) ? hero.slides : []).filter((slide: any) => slide.url && slide.published !== false).sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0)).map((slide: any): Slide => ({ url: legacyMediaUrl(slide.url, 'images/hero-bg.jpg'), focus_x: slide.focus_x, focus_y: slide.focus_y }));
+  const slides = (Array.isArray(hero.slides) ? hero.slides : []).filter((slide: any) => slide.url && slide.published !== false).sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0)).map((slide: any): Slide => ({ url: enlargedPhoto(legacyMediaUrl(slide.url, 'images/hero-bg.jpg')), focus_x: slide.focus_x, focus_y: slide.focus_y }));
   const slideshow = hero.mode === 'slideshow' && slides.length > 0;
   const meta = (Array.isArray(hero.meta) ? hero.meta : []).map((item: any) => typeof item === 'string' ? { label: '', value: item } : { label: item.label || '', value: item.value || item.text || '' }).filter((item: any) => item.value);
 

@@ -4,7 +4,7 @@ import { supabase } from '../../core/supabase-client.js';
 export async function listGalleryPhotos(galleryId) {
   return supabase
     .from('gallery_photos')
-    .select('id,gallery_id,image_url,alt_text,sort_order,published,created_at')
+    .select('id,gallery_id,image_url,thumb_url,alt_text,sort_order,published,created_at')
     .eq('gallery_id', galleryId)
     .order('sort_order', { ascending: true })
     .order('created_at', { ascending: true });

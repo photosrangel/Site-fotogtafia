@@ -1,15 +1,22 @@
 'use client';
 
 import { SitePhoto } from '@/components/site-photo';
+import { enlargedPhoto } from '@/lib/site-photo';
 import { css, mosaic } from '@/lib/mosaic';
-import {type CSSProperties, useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {type CSSProperties, type SyntheticEvent, useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
 
 type GalleryPhoto = {
   id: string;
   image_url: string;
+  display_url?: string | null;
   alt_text?: string | null;
   ratio: number;
 };
+
+const enlarged = (photo: GalleryPhoto) => ({
+  src: enlargedPhoto(photo.display_url || photo.image_url),
+  onError: ({ currentTarget: image }: SyntheticEvent<HTMLImageElement>) => { if (image.src !== photo.image_url) image.src = photo.image_url; }
+});
 
 type GalleryViewerProps = {
   photos: GalleryPhoto[];
@@ -35,7 +42,7 @@ export function GalleryViewer({photos, galleryTitle}: GalleryViewerProps) {
     const small = `translate(${from.left + from.width / 2 - to.left - to.width / 2}px,${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${from.width / to.width})`;
     return image.animate({ transform: opening ? [small, 'none'] : ['none', small] }, { duration: opening ? 620 : 380, easing: 'cubic-bezier(.2,.75,.15,1)', fill: opening ? 'none' : 'forwards' });
   }, []);
-  /* Enquanto a fotografia original chega, vê-se por trás a miniatura que já está carregada. */
+  /* Enquanto a fotografia ampliada chega, vê-se por trás a miniatura que já está carregada. */
   useLayoutEffect(() => {
     const image = figure.current?.querySelector('img');
     const small = activeIndex === null ? '' : document.querySelectorAll<HTMLImageElement>('.public-gallery-photo img')[activeIndex]?.currentSrc;
@@ -127,15 +134,15 @@ export function GalleryViewer({photos, galleryTitle}: GalleryViewerProps) {
 
       <div className="public-gallery-carousel">
         {hasNeighbors && before ? <button className="public-gallery-neighbor public-gallery-neighbor-prev" type="button" onClick={previous} aria-label="Ver fotografia anterior">
-          <img src={before.image_url} alt="" />
+          <img {...enlarged(before)} alt="" />
         </button> : <span />}
 
         <figure key={current.id} ref={figure} className="public-gallery-current">
-          <img width={Math.round(3000 * ratios[activeIndex!])} height={3000} src={current.image_url} alt={current.alt_text || `Fotografia ampliada da galeria ${galleryTitle}`} />
+          <img width={Math.round(3000 * ratios[activeIndex!])} height={3000} {...enlarged(current)} alt={current.alt_text || `Fotografia ampliada da galeria ${galleryTitle}`} />
         </figure>
 
         {hasNeighbors && after ? <button className="public-gallery-neighbor public-gallery-neighbor-next" type="button" onClick={next} aria-label="Ver próxima fotografia">
-          <img src={after.image_url} alt="" />
+          <img {...enlarged(after)} alt="" />
         </button> : <span />}
       </div>
 

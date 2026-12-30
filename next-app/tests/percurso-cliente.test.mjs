@@ -18,6 +18,7 @@ const supabaseLib = `${await readFile(new URL('../node_modules/@supabase/supabas
 const zipLib = `export default class { files = []; file(name, blob) { this.files.push(name, blob); } generateAsync() { return new Blob(this.files); } }`;
 const turnstileLib = `window.turnstile = { avisos: {}, render(el, o) { this.avisos[el] = o.callback; return el; }, reset() {}, execute(el) { setTimeout(() => this.avisos[el]('ficha-de-teste')); } };`;
 const jpeg = await sharp({ create: { width: 60, height: 90, channels: 3, background: '#864' } }).jpeg().toBuffer();
+const jpegLeve = await sharp({ create: { width: 20, height: 30, channels: 3, background: '#468' } }).jpeg().toBuffer();
 
 let server, browser, context, page, pedidos, estranhos, erros, responder;
 const fotos = (sufixo = '') => [1, 2, 3].map(id => ({ id: `f${id}`, url: `${API}/fotos/${id}${sufixo}.jpg`, selecionada: false }));
@@ -151,4 +152,23 @@ test('entrega: página aberta há mais de 1 hora renova os endereços, e nunca g
   await page.locator('[data-final-download]').nth(1).click();
   await texto('#baixar-tudo-msg', 'O prazo desta galeria terminou');
   assert.equal(descargas, 0);
+});
+
+test('versões leves: a grade usa a miniatura, a ampliada usa a exibição e o download entrega o original', async () => {
+  const pedidas = [];
+  const leves = (sufixo = '') => fotos(sufixo).map(f => ({ ...f, thumb_url: `${API}/fotos/mini-${f.id}${sufixo}.jpg`, display_url: `${API}/fotos/exibe-${f.id}${sufixo}.jpg` }));
+  let vencido = false;
+  responder.foto = path => { pedidas.push(path); return vencido && !path.includes('-novo') ? [400, 'vencido'] : [200, path.includes('mini') || path.includes('exibe') ? jpegLeve : jpeg]; };
+  responder.refresh = () => [200, { fotos: leves('-novo') }];
+  await entrar(ensaio('fotos_disponiveis', { fotos: leves() }));
+  await page.waitForFunction(() => { const i = document.querySelector('#conteudo-galeria img[alt="Foto final 1"]'); return i?.complete && i.naturalWidth > 0; });
+  assert.ok(pedidas.length && pedidas.every(path => path.includes('mini-')), `a grade pediu ${pedidas}`);
+
+  const [foto] = await Promise.all([page.waitForEvent('download'), page.locator('[data-final-download]').first().click()]);
+  assert.deepEqual(await readFile(await foto.path()), jpeg);
+
+  // Endereços vencidos com a página aberta: a ampliada renova-os sozinha.
+  vencido = true;
+  await page.locator('#conteudo-galeria img[alt="Foto final 2"]').click();
+  await page.waitForFunction(() => { const i = document.querySelector('img[alt="Foto final ampliada"]'); return i?.src.includes('exibe-f2-novo') && i.complete && i.naturalWidth > 0; }, null, { timeout: 8000 });
 });

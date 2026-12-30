@@ -327,9 +327,10 @@ const classeMarca = url => isBandProof(url) ? ' com-marca com-faixa'
 
 // Faixa deslizante: a imagem base está desfocada e só a faixa mostra a parte nítida.
 const provasNitidas = new Map();
-function mostrarFaixa(el, url) {
+function mostrarFaixa(el, foto) {
+  const url = foto.url;
   if (!provasNitidas.has(url)) {
-    const leitura = readBandProof(url);
+    const leitura = readBandProof(url).catch(() => renovarEnderecos().then(() => readBandProof(foto.url)));
     leitura.catch(() => provasNitidas.delete(url));
     provasNitidas.set(url, leitura);
   }
@@ -702,7 +703,7 @@ function mostrarGaleria() {
       <div class="grid client-gallery-grid delivery-premium-gallery">
         ${ensaioAtual.fotos.map((f, i) => `
           <div class="frame final-photo-open" data-final-index="${i}" role="button" tabindex="0" aria-label="Ampliar foto final ${i + 1}" style="animation-delay:${Math.min(i * 55, 440)}ms;">
-            <img src="${f.url}" alt="Foto final ${i + 1}">
+            <img src="${f.thumb_url || f.url}" alt="Foto final ${i + 1}" loading="lazy">
             <div class="frame-caption" style="transform:translateY(0); justify-content:center;">
               <button class="btn btn-accent" data-final-download style="padding:8px 16px;" onclick="baixarFoto(${i}, 'foto-${i + 1}.jpg', this)">Baixar</button>
             </div>
@@ -770,7 +771,7 @@ function mostrarGaleria() {
       <div class="grid client-gallery-grid selection-premium-grid" id="grid-selecao">
         ${ensaioAtual.fotos.map((f, i) => `
           <div class="frame protegida${classeMarca(f.url)} foto-selecionavel ${selecaoAtual.has(f.id) ? 'marcada' : ''}" data-id="${f.id}" data-index="${i}" style="animation-delay:${Math.min(i * 45, 360)}ms;">
-            <img src="${f.url}" alt="Foto ${i + 1} do ensaio">
+            <img src="${f.thumb_url || f.url}" alt="Foto ${i + 1} do ensaio" loading="lazy">
             <span class="selection-photo-number">${String(i + 1).padStart(4, '0')}</span>
             <span class="check-box" aria-label="Selecionar foto ${i + 1}">${selecaoAtual.has(f.id) ? '✓' : ''}</span>
           </div>
@@ -787,7 +788,7 @@ function mostrarGaleria() {
   const faixasVisiveis = new IntersectionObserver(entradas => entradas.forEach(({ isIntersecting, target }) => {
     if (!isIntersecting) return;
     faixasVisiveis.unobserve(target);
-    mostrarFaixa(target, ensaioAtual.fotos[Number(target.dataset.index)].url);
+    mostrarFaixa(target, ensaioAtual.fotos[Number(target.dataset.index)]);
   }), { rootMargin: '300px' });
   document.querySelectorAll('.foto-selecionavel.com-faixa').forEach(el => faixasVisiveis.observe(el));
 
@@ -838,12 +839,10 @@ function alternarSelecao(el) {
   if (contador) contador.textContent = `${selecaoAtual.size} foto(s) selecionada(s)`;
 }
 
-// Os endereços das fotos duram 1 hora. Se a galeria ficou aberta mais tempo,
-// renova-os e tenta outra vez, para nunca guardar uma resposta de erro como foto.
-async function obterFoto(foto) {
-  document.getElementById('baixar-tudo-msg')?.replaceChildren();
-  let resposta = await fetch(foto.url);
-  if (!resposta.ok) {
+// Os endereços das fotos duram no máximo 1 hora. Se a galeria ficou aberta mais tempo, renova-os.
+let renovacaoEmCurso = null;
+function renovarEnderecos() {
+  renovacaoEmCurso ??= (async () => {
     const renovacao = await fetch(`${SUPABASE_URL}/functions/v1/client-access`, {
       method: 'POST',
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
@@ -851,8 +850,35 @@ async function obterFoto(foto) {
     });
     const dados = await renovacao.json().catch(() => ({}));
     if (dados.expirada) throw new Error('O prazo desta galeria terminou. Fale com o fotógrafo.');
-    const novos = new Map((dados.fotos || []).map(f => [f.id, f.url]));
-    ensaioAtual.fotos.forEach(f => { f.url = novos.get(f.id) || f.url; });
+    const novos = new Map((dados.fotos || []).map(f => [f.id, f]));
+    ensaioAtual?.fotos.forEach(f => {
+      const novo = novos.get(f.id);
+      if (novo) Object.assign(f, { url: novo.url, display_url: novo.display_url, thumb_url: novo.thumb_url });
+    });
+  })().finally(() => { renovacaoEmCurso = null; });
+  return renovacaoEmCurso;
+}
+
+// Uma foto que só é pedida mais tarde (ao descer a página ou ao ampliar) pode encontrar o endereço vencido:
+// renova e tenta uma vez. Se a versão leve falhar mesmo assim, mostra o original.
+document.addEventListener('error', async event => {
+  const img = event.target;
+  if (!(img instanceof HTMLImageElement) || img.dataset.renovada || !ensaioAtual?.fotos) return;
+  const chave = ['thumb_url', 'display_url', 'url'].find(k => ensaioAtual.fotos.some(f => f[k] === img.src));
+  if (!chave) return;
+  const foto = ensaioAtual.fotos.find(f => f[chave] === img.src);
+  img.dataset.renovada = '1';
+  if (chave !== 'url') img.addEventListener('error', () => { img.src = foto.url; }, { once: true });
+  await renovarEnderecos().catch(() => {});
+  img.src = foto[chave] || foto.url;
+}, true);
+
+// Tenta outra vez com o endereço novo, para nunca guardar uma resposta de erro como foto.
+async function obterFoto(foto) {
+  document.getElementById('baixar-tudo-msg')?.replaceChildren();
+  let resposta = await fetch(foto.url);
+  if (!resposta.ok) {
+    await renovarEnderecos();
     resposta = await fetch(foto.url);
   }
   if (!resposta.ok) throw new Error('Não foi possível baixar. Atualize a página e entre de novo.');
@@ -991,11 +1017,11 @@ function mostrarFotoLightbox() {
   const mostrarVizinhas = fotos.length > 1;
   const protegida = modoLightbox === 'selecao';
   const fotoAtual = protegida
-    ? `<div class="lightbox-photo-protected protegida${classeMarca(foto.url)}"><img src="${foto.url}" alt="Foto ampliada"></div>`
-    : `<div class="lightbox-photo-protected"><img src="${foto.url}" alt="Foto final ampliada"></div>`;
+    ? `<div class="lightbox-photo-protected protegida${classeMarca(foto.url)}"><img src="${foto.display_url || foto.url}" alt="Foto ampliada"></div>`
+    : `<div class="lightbox-photo-protected"><img src="${foto.display_url || foto.url}" alt="Foto final ampliada"></div>`;
   const vizinha = item => protegida
-    ? `<span class="protegida${classeMarca(item.url)}"><img src="${item.url}" alt=""></span>`
-    : `<span><img src="${item.url}" alt=""></span>`;
+    ? `<span class="protegida${classeMarca(item.url)}"><img src="${item.display_url || item.url}" alt=""></span>`
+    : `<span><img src="${item.display_url || item.url}" alt=""></span>`;
   lightboxSelStage.innerHTML = `
     <div class="selection-lightbox-carousel">
       ${mostrarVizinhas ? `<button type="button" class="selection-lightbox-slide selection-lightbox-neighbor" data-lightbox-neighbor="prev" aria-label="Ver fotografia anterior">${vizinha(anterior)}</button>` : '<span></span>'}
@@ -1006,7 +1032,7 @@ function mostrarFotoLightbox() {
   const faixaAtual = lightboxSelStage.querySelector('.lightbox-photo-protected.com-faixa');
   if (faixaAtual) {
     ativarArrastoFaixa(faixaAtual);
-    mostrarFaixa(faixaAtual, foto.url);
+    mostrarFaixa(faixaAtual, foto);
   }
   lightboxSelCounter.textContent = `${indiceAtualLightbox + 1} / ${fotos.length}`;
   if (modoLightbox === 'selecao') atualizarBotaoLightbox(foto);

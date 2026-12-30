@@ -1,3 +1,5 @@
+import { publicThumbUrl } from '../../core/storage-service.js';
+
 /**
  * Controlador visual de Galerias.
  * Renderização, bindings e drag-and-drop foram isolados sem mudar o markup
@@ -43,7 +45,7 @@ export function renderGalleriesUI({
 
       <div class="gallery-thumb-wrap">
         ${gallery.cover_url
-          ? `<img class="gallery-thumb" src="${attr(gallery.cover_url)}" alt="Capa da galeria ${attr(gallery.title)}" loading="lazy"><span class="gallery-cover-label">CAPA</span>`
+          ? `<img class="gallery-thumb" src="${attr(publicThumbUrl(gallery.cover_url))}" alt="Capa da galeria ${attr(gallery.title)}" loading="lazy"><span class="gallery-cover-label">CAPA</span>`
           : `<div class="gallery-thumb empty">SEM CAPA</div>`}
       </div>
 
