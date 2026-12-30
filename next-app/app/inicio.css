@@ -89,12 +89,24 @@ background:var(--claro);color:var(--tinta);font:400 calc(17*var(--u))/1.55 var(-
 .vn-man{padding-block:calc(clamp(90px,14vw,210px) + var(--esp))}
 .vn-man p{--natural:calc(clamp(32px,5.1vw,82px)/1.05);font-family:var(--d);font-size:var(--natural);line-height:1.06;letter-spacing:-.035em;max-width:19em;position:relative;top:29px}.vn-tinta span{transition:opacity .25s}
 
-/* Trabalhos recentes: título à esquerda, que acompanha a rolagem, e uma grelha contida de três colunas */
-.vn-obs>div{max-width:calc(1360*var(--u) + 2*var(--g));margin-inline:auto;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(30px,5vw,calc(90*var(--u)));align-items:start;padding-bottom:calc(clamp(90px,10vw,calc(150*var(--u))) + var(--esp))}
-.vn-tit{position:sticky;top:calc(110*var(--u));display:grid;gap:calc(30*var(--u));justify-items:start}.vn-tit p{font:400 calc(15*var(--u))/1.4 var(--m);margin-bottom:calc(12*var(--u))}
+/* Trabalhos recentes: mural de margem a margem. Com as 6 fotos habituais o título divide a primeira coluna com uma foto
+   alta e a última foto fecha o mural em grande; com outra quantidade, o título fica em linha por cima de uma grelha. */
+.vn-obs>div{container-type:inline-size;padding-bottom:calc(clamp(90px,8vw,calc(130*var(--u))) + var(--esp))}
+.vn-mural{--lg:calc(clamp(12px,1.25vw,calc(24*var(--u))) + var(--vao));display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:calc(var(--lg) + 14*var(--u)) var(--lg)}
+.vn-col{display:contents}
+.vn-tit{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:calc(16*var(--u))}.vn-tit p{font:400 calc(15*var(--u))/1.4 var(--m);margin-bottom:calc(12*var(--u))}
 .vn-tit h2{font-size:calc(clamp(44px,5vw,calc(76*var(--u)))*var(--tz));line-height:.92}
-.vn-grelha{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(clamp(24px,2.6vw,calc(40*var(--u))) + var(--vao)) calc(clamp(12px,1.4vw,calc(22*var(--u))) + var(--vao));padding-bottom:calc(56*var(--u))}
-.vn-ob{display:block}.vn-ob:nth-child(3n+2){position:relative;top:calc(56*var(--u))}
+.vn-ob{display:block}
+@media(min-width:1100px){
+.vn-seis{--w:calc((100cqi - 4*var(--lg))/5);grid-template-columns:repeat(5,minmax(0,1fr))}
+/* As duas filas cabem num ecrã sempre que a proporção das fotos o permite */
+.vn-seis .vn-ob .cl{aspect-ratio:auto;height:clamp(calc(var(--w)*1.08),calc((100svh - 250*var(--u))/2),calc(var(--w)*1.25))}.vn-seis .vn-tit .vn-bt{padding-inline:min(calc(28*var(--u)),1.5cqi)}
+.vn-seis .vn-col{display:flex;flex-direction:column;gap:calc(34*var(--u));grid-area:1/1/3/2;min-height:0}
+.vn-seis .vn-tit{display:grid;justify-content:start;justify-items:start;gap:calc(26*var(--u));margin:0}.vn-seis .vn-tit h2{font-size:calc(4.25cqi*var(--tz))}
+.vn-seis>.vn-ob:last-child{grid-area:1/4/3/6}
+.vn-seis :is(.vn-col .vn-ob,.vn-ob:last-child){display:flex;flex-direction:column;flex:1;min-height:0}
+.vn-seis :is(.vn-col .vn-ob,.vn-ob:last-child) .vn-cor{flex:1}.vn-seis :is(.vn-col .vn-ob,.vn-ob:last-child) .cl{position:absolute;inset:0;height:auto;aspect-ratio:auto}
+}
 .vn-cor{display:block;position:relative;overflow:hidden;transition:transform .35s var(--e)}.vn-ob:active .vn-cor{transform:scale(.975)}
 .vn-ob .cl{display:block;overflow:hidden;aspect-ratio:4/5}.vn-ob img{width:100%;height:100%;object-fit:cover;transition:transform 1.4s var(--e)}
 .vn-js .vn-ob .cl{clip-path:polygon(0 0,0 0,-40% 100%,-40% 100%);transition:clip-path 1.5s var(--e)}.vn-js .vn-ob .in .cl{clip-path:polygon(0 0,140% 0,100% 100%,-40% 100%)}.vn-js .vn-ob img{transform:scale(1.12)}.vn-js .vn-ob .in img{transform:none}.vn-ob:hover img,.vn-js .vn-ob:hover .in img{transform:scale(1.035)}
@@ -114,10 +126,10 @@ background:var(--claro);color:var(--tinta);font:400 calc(17*var(--u))/1.55 var(-
 
 /* Fecho e rodapé */
 .vn-rodape{position:relative;overflow:hidden;isolation:isolate}
-/* O nome só espreita no fundo do rodapé */
-.vn-marca{position:absolute;z-index:-1;left:0;right:0;bottom:-.46em;text-align:center;font:400 16.6vw/1 var(--d);letter-spacing:-.055em;white-space:nowrap;color:var(--tinta);opacity:.07;pointer-events:none;-webkit-user-select:none;user-select:none}
+/* O nome assenta no fundo do rodapé: lê-se inteiro, só a perna do g sai da página */
+.vn-marca{position:absolute;z-index:-1;left:0;right:0;bottom:-.15em;text-align:center;font:400 16.6vw/1 var(--d);letter-spacing:-.055em;white-space:nowrap;color:var(--tinta);opacity:.1;pointer-events:none;-webkit-user-select:none;user-select:none}
 .vn-fecho{padding-block:calc(clamp(90px,10vw,190px) + var(--esp)) clamp(60px,7vw,130px)}.vn-fecho h2{font-size:calc(min(9.6vw,clamp(34px,7.4vw,calc(128*var(--u))))*var(--tz));line-height:.95;letter-spacing:-.045em;white-space:nowrap;margin-bottom:clamp(32px,3.4vw,calc(56*var(--u)))}
-.vn-rod{display:grid;grid-template-columns:repeat(3,auto) 1fr;gap:20px clamp(30px,5vw,90px);padding-block:44px max(34px,7.4vw);border-top:1px solid #0b0b0a33;font-size:calc(15*var(--u))}.vn-rod div{display:grid;align-content:start}.vn-rod a{min-height:36px}.vn-rod a:hover{text-decoration:underline;text-underline-offset:4px}.vn-rod p{text-align:right}
+.vn-rod{display:grid;grid-template-columns:repeat(3,auto) 1fr;gap:20px clamp(30px,5vw,90px);padding-block:44px max(66px,14vw);border-top:1px solid #0b0b0a33;font-size:calc(15*var(--u))}.vn-rod div{display:grid;align-content:start}.vn-rod a{min-height:36px}.vn-rod a:hover{text-decoration:underline;text-underline-offset:4px}.vn-rod p{text-align:right}
 
 /* O botão flutuante do WhatsApp entra depois da capa, para não tapar o título nem os botões. */
 .rs-whatsapp-float{transition:opacity .4s,visibility .4s,width .32s}.vn-topo .rs-whatsapp-float{opacity:0;visibility:hidden}
@@ -142,7 +154,7 @@ background:var(--claro);color:var(--tinta);font:400 calc(17*var(--u))/1.55 var(-
 .vn-capa::after{content:"";position:absolute;inset:auto 0 0;height:92px;background:var(--tinta);z-index:3}
 .vn-man{padding-bottom:calc(70px + var(--esp))}
 .vn-cats>div{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;scroll-padding-inline:var(--g);scrollbar-width:none}.vn-cat{flex:0 0 62vw;scroll-snap-align:start}.vn-cat .q{aspect-ratio:4/5}.vn-cat b{font-size:26px}
-.vn-obs>div{grid-template-columns:1fr;gap:34px}.vn-tit{position:static;gap:22px}.vn-grelha{grid-template-columns:1fr 1fr;padding-bottom:36px}.vn-ob:nth-child(n){top:0}.vn-ob:nth-child(even){position:relative;top:36px}
+.vn-mural{--lg:calc(14px + var(--vao));grid-template-columns:1fr 1fr;row-gap:calc(26px + var(--vao));padding-bottom:36px}.vn-tit{display:grid;justify-content:start;justify-items:start;gap:22px;margin-bottom:12px}.vn-mural>.vn-ob:nth-child(even){position:relative;top:36px}
 .vn-dest{height:88svh}.vn-passos ol{grid-template-columns:1fr;gap:38px}.vn-sob{grid-template-columns:1fr}.vn-sob .f{min-height:0;aspect-ratio:4/4.4}.vn-sob img{object-position:var(--foco-tel)!important}.vn-rod{grid-template-columns:1fr 1fr}.vn-rod p{text-align:left}.vn-fecho .vn-bt{flex:1 1 100%;justify-content:center}
 }
 @media(max-width:520px){.vn-h1{font-size:calc(var(--f)/1.42)}.vn-h1 h1{padding-top:0}.vn-man p{--natural:calc(clamp(32px,5.1vw,82px)/.94);top:-18px}}

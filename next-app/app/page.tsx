@@ -10,6 +10,7 @@ import { TitleLayers } from '@/components/home/title-layers';
 import { SitePhoto } from '@/components/site-photo';
 import { homeCategories, homeFeatured } from '@/lib/home-photos';
 import { titleLines, titleSizes } from '@/lib/home-title';
+import { currentYear } from '@/lib/current-year';
 import { homeVisualCss } from '@/lib/home-visual';
 import { getPublicGalleryData, getRecentPhotos } from '@/lib/public-gallery';
 import { getPublishedVisualOverrides } from '@/lib/published-design';
@@ -45,7 +46,7 @@ export default async function HomePage() {
   const lines = titleLines(title);
   const slides = (Array.isArray(hero.slides) ? hero.slides : []).filter((slide: any) => slide.url && slide.published !== false).sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0)).map((slide: any): Slide => ({ url: legacyMediaUrl(slide.url, 'images/hero-bg.jpg'), focus_x: slide.focus_x, focus_y: slide.focus_y }));
   const slideshow = hero.mode === 'slideshow' && slides.length > 0;
-  const meta = (Array.isArray(hero.meta) ? hero.meta : []).map((item: any) => typeof item === 'string' ? { label: '', value: item } : { label: item.label || '', value: item.value || item.text || '' }).filter((item: any) => item.value);
+  const meta = (Array.isArray(hero.meta) ? hero.meta : []).map((item: any) => typeof item === 'string' ? { label: '', value: item } : { label: item.label || '', value: item.value || item.text || '' }).filter((item: any) => item.value).map((item: any) => ({ ...item, value: currentYear(item.value) }));
 
   /*
    * A figura da capa precisa de fundo transparente. Se a imagem principal do Admin for PNG ou WebP
@@ -62,6 +63,9 @@ export default async function HomePage() {
 
   const recentButton = String(recent.button?.text || 'Galeria completa →');
   const [featuredFirst, ...featuredRest] = (featured?.title || '').split(/\s+/);
+
+  const mural = photos.length === 6;
+  const work = (photo: (typeof photos)[number] | undefined, index: number) => photo ? <Link key={photo.id} className="vn-ob" href={`/galeria/${photo.slug}`}><span className="vn-cor vn-toque vn-foto"><span className="cl"><SitePhoto src={photo.image_url} alt={photo.alt_text} loading="lazy" sizes={`(max-width:900px) 46vw, (max-width:1099px) 31vw, ${!mural ? 31 : index === 5 ? 38 : index === 0 ? 27 : 19}vw`} style={{ objectPosition: `${photo.focus_x}% ${photo.focus_y}%` }}/></span></span><span className="leg"><b>{photo.title}</b><small>{categoryOf.get(photo.gallery_id)}</small></span></Link> : null;
 
   return <div className="native-page vn">
     <script dangerouslySetInnerHTML={{ __html: START }}/>
@@ -88,8 +92,13 @@ export default async function HomePage() {
 
       <section className="vn-obs">
         <div className="vn-w">
-          <div className="vn-tit vn-ti"><div><p id="recent-work-eyebrow">{recent.eyebrow || ''}</p><h2 className="vn-h2"><span className="li"><span id="recent-work-title">{recent.title || ''}</span></span></h2></div><Link id="recent-work-button" className="vn-bt" href={recent.button?.url || '/galeria'}>{recentButton.replace(/\s*→\s*$/, '')} {/→\s*$/.test(recentButton) ? <Arrow/> : null}</Link></div>
-          <div className="vn-grelha">{photos.map((photo, index) => <Link key={photo.id} className="vn-ob" href={`/galeria/${photo.slug}`}><span className="vn-cor vn-toque vn-foto"><span className="cl"><SitePhoto src={photo.image_url} alt={photo.alt_text} loading="lazy" sizes="(max-width:900px) 46vw, 22vw" style={{ objectPosition: `${photo.focus_x}% ${photo.focus_y}%` }}/></span></span><span className="leg"><b>{photo.title}</b><small>{categoryOf.get(photo.gallery_id)}</small></span></Link>)}</div>
+          <div className={`vn-mural${mural ? ' vn-seis' : ''}`} style={{ '--cols': photos.length % 4 === 0 ? 4 : 3 } as CSSProperties}>
+            <div className="vn-col">
+              <div className="vn-tit vn-ti"><div><p id="recent-work-eyebrow">{recent.eyebrow || ''}</p><h2 className="vn-h2"><span className="li"><span id="recent-work-title">{recent.title || ''}</span></span></h2></div><Link id="recent-work-button" className="vn-bt" href={recent.button?.url || '/galeria'}>{recentButton.replace(/\s*→\s*$/, '')} {/→\s*$/.test(recentButton) ? <Arrow/> : null}</Link></div>
+              {work(photos[0], 0)}
+            </div>
+            {photos.slice(1).map((photo, index) => work(photo, index + 1))}
+          </div>
         </div>
       </section>
 

@@ -55,7 +55,8 @@ export function Effects() {
     const paint = () => {
       frame = 0;
       const y = scrollY, h = innerHeight;
-      html.classList.toggle('vn-topo', y < h * .6);
+      // O botão flutuante do WhatsApp sai de cena na capa e no fim da página, onde taparia o nome (o rodapé já tem o link).
+      html.classList.toggle('vn-topo', y < h * .6 || y + h > html.scrollHeight - 90);
       if (!move) return;
       if (cover && y < h * 1.1) cover.style.setProperty('--p', (y / h).toFixed(4));
       if (ink) {
