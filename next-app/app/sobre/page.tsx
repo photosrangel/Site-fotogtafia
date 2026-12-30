@@ -26,7 +26,7 @@ export default async function AboutPage(){
   const [lead,...others]=paragraphs as string[];
   const second={'--i':1} as CSSProperties;
   return <Shell active="/sobre" siteName={settings.site_name}><main className="vn-sobre">
-    <header className="vn-ens-topo">
+    <header className="vn-ens-topo vn-abre">
       <div className="f vn-foto"><img src={portrait} alt={c.portrait_alt||'Retrato de Rangel Santos, fotógrafo'} fetchPriority="high" data-par="4" style={focus}/></div>
       <div className="info vn-rv"><p>{c.eyebrow||defaults.eyebrow}</p></div>
       <h1 className="vn-ti"><span className="li"><span>Por trás </span></span><span className="li" style={second}><span>de cada </span></span><span className="li" style={{'--i':2} as CSSProperties}><span><em>retrato.</em></span></span></h1>

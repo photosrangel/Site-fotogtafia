@@ -22,7 +22,7 @@ function wipe(go: () => void) {
   });
 }
 
-/* Animações da página inicial. Sem JavaScript, ou com movimento reduzido, tudo aparece normalmente. */
+/* Animações de todas as páginas. Sem JavaScript, ou com movimento reduzido, tudo aparece normalmente. */
 export function Effects() {
   const router = useRouter();
 
@@ -45,14 +45,16 @@ export function Effects() {
       entry.target.classList.add('in');
       seen.unobserve(entry.target);
     }), { threshold: .12, rootMargin: '0px 0px -6% 0px' });
-    const reveal = () => all('.vn-rv:not(.in),.vn-ti:not(.in),.vn-cor:not(.in)').forEach(element => seen.observe(element));
+    const reveal = () => all('.vn-rv:not(.in),.vn-ti:not(.in),.vn-cor:not(.in),.vn-rod:not(.in),.vn-legal .texto>*:not(.in)').forEach(element => seen.observe(element));
     reveal();
     // Também o que entra depois, como as fotos ao mudar o filtro da galeria.
     const added = new MutationObserver(reveal);
     added.observe(root, { childList: true, subtree: true });
 
     const cover = root.querySelector<HTMLElement>('.vn-capa');
+    const opening = cover || root.querySelector<HTMLElement>('.vn-abre');
     const ink = root.querySelector<HTMLElement>('.vn-tinta');
+    const mark = root.querySelector<HTMLElement>('.vn-marca');
     const parallax = all('[data-par]');
     const move = !calm();
     let frame = 0;
@@ -61,8 +63,9 @@ export function Effects() {
       const y = scrollY, h = innerHeight;
       // O botão flutuante do WhatsApp sai de cena na capa e no fim da página, onde taparia o nome (o rodapé já tem o link).
       html.classList.toggle('vn-topo', (cover && y < h * .6) || y + h > html.scrollHeight - 90);
+      if (mark && y + h > html.scrollHeight - mark.offsetHeight * .7) mark.classList.add('in');
       if (!move) return;
-      if (cover && y < h * 1.1) cover.style.setProperty('--p', (y / h).toFixed(4));
+      if (opening && y < h * 1.1) opening.style.setProperty('--p', (y / h).toFixed(4));
       if (ink) {
         const box = ink.getBoundingClientRect(), words = ink.children, n = words.length;
         const progress = (h * .88 - box.top) / (box.height + h * .38);
@@ -81,7 +84,7 @@ export function Effects() {
 
     // Anel de luz no ponto do toque.
     root.addEventListener('pointerdown', event => {
-      const target = (event.target as Element).closest<HTMLElement>('.vn-bt,.vn-toque,.btn');
+      const target = (event.target as Element).closest<HTMLElement>('.vn-bt,.vn-toque,.btn,.vn-redondo,.public-gallery-arrow,.public-gallery-lightbox-top>button');
       if (!target || calm()) return;
       const box = target.getBoundingClientRect(), ring = document.createElement('span');
       ring.className = 'vn-onda';

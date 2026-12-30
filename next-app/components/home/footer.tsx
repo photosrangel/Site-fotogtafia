@@ -16,8 +16,8 @@ export async function Footer({ invite = true }: { invite?: boolean }) {
       <div><Link href="/">Início</Link><Link href="/galeria">Galeria</Link><Link href="/sobre">Sobre</Link><Link href="/contato">Contato</Link></div>
       <div><a href={instagramContact(settings.instagram_url).url} target="_blank" rel="noopener">Instagram</a><a href={whatsapp} target="_blank" rel="noopener">WhatsApp</a><Link href="/area-cliente">Área do Cliente</Link></div>
       <div><Link href="/privacidade">Privacidade</Link><Link href="/termos">Termos</Link><a href="#definicoes-privacidade">Definições de privacidade</a></div>
-      <p><span id="footer-text-preview">{currentYear(settings.footer_text || '© 2027 Rangel Santos — Fotografia')}</span><br/>{settings.location || 'Vale de Cambra, Portugal'}</p>
+      <p><span id="footer-text-preview">{currentYear(settings.footer_text || '© 2027 Rangel Santos — Fotografia')}</span><br/><span>{settings.location || 'Vale de Cambra, Portugal'}</span></p>
     </div>
-    <div className="vn-marca" aria-hidden="true">Rangel Santos</div>
+    <div className="vn-marca" aria-hidden="true"><span>Rangel</span> <span>Santos</span></div>
   </footer>;
 }

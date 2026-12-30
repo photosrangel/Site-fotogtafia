@@ -92,8 +92,8 @@ export function GalleryExperience({ trails, categories, galleries, categoryPhoto
         </header>
         <div className="vn-w vn-mundo-corpo">
           <div className="vn-filtros" role="group" aria-label={`Filtrar ${world.name}`}>
-            <button type="button" aria-pressed={filter === 'todas'} onClick={() => setFilters(current => ({ ...current, [world.id]: 'todas' }))}>Todos</button>
-            {world.categories.length > 1 ? world.categories.map(category => <button type="button" key={category.id} aria-pressed={filter === category.slug} onClick={() => setFilters(current => ({ ...current, [world.id]: category.slug }))}>{category.name}</button>) : null}
+            <button type="button" className={`vn-bt${filter === 'todas' ? ' ch' : ''}`} aria-pressed={filter === 'todas'} onClick={() => setFilters(current => ({ ...current, [world.id]: 'todas' }))}>Todos</button>
+            {world.categories.length > 1 ? world.categories.map(category => <button type="button" className={`vn-bt${filter === category.slug ? ' ch' : ''}`} key={category.id} aria-pressed={filter === category.slug} onClick={() => setFilters(current => ({ ...current, [world.id]: category.slug }))}>{category.name}</button>) : null}
           </div>
           <div key={filter} className={`vn-capas${visible.length % 2 ? ' impar' : ''}${visible.length === 3 ? ' tres' : ''}`}>
             {visible.map((item, index) => <Link key={item.id} href={`/galeria/${item.slug}`} className={`vn-ob${large[index] ? ` dupla ${large[index]}` : ''}`} data-category={item.categorySlug} style={{ '--i': index % 5 } as CSSProperties} aria-label={`Abrir ensaio ${item.title}`}>

@@ -9,7 +9,7 @@ export const viewport: Viewport = { colorScheme: 'only light' };
 
 export default function TermsPage() {
   return <Shell active="" invite={false}>
-    <main className="vn-legal vn-w"><header><p>Informação legal</p><h1>Termos de Uso</h1><p><strong>Última atualização:</strong> 5 de setembro de 2026.</p></header><div className="texto">
+    <main className="vn-legal vn-w"><header><p>Informação legal</p><h1 className="vn-ti"><span className="li"><span>Termos de Uso</span></span></h1><p><strong>Última atualização:</strong> 5 de setembro de 2026.</p></header><div className="texto">
       <p>Ao navegar neste site ou utilizar uma galeria privada, o visitante concorda em respeitar estes termos. As condições específicas de cada sessão permanecem definidas no respetivo orçamento ou contrato.</p>
       <h2>1. Conteúdo do site</h2><p>Textos, fotografias, identidade visual e demais conteúdos pertencem a Rangel Santos Fotografia ou são utilizados com autorização. Não é permitido copiar, alterar, redistribuir, vender ou utilizar esse conteúdo sem autorização prévia.</p>
       <h2>2. Informações e disponibilidade</h2><p>O site apresenta portfólio e informações gerais. Conteúdos, disponibilidade, valores e prazos poderão ser atualizados. Uma contratação somente fica confirmada conforme as condições acordadas diretamente com o fotógrafo.</p>

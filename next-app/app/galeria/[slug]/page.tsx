@@ -53,9 +53,9 @@ export default async function Page({params}:Props){
   const type=g.session_type||(position>=0?`Ensaio ${galleries[position].categoryName}`:'Ensaio fotográfico');
   return <Shell active="/galeria">
     <main className="vn-ens">
-      <header className="vn-ens-topo">
+      <header className="vn-ens-topo vn-abre">
         {hero?<div className="f vn-foto"><SitePhoto src={hero} alt={`Capa do ensaio: ${g.title}`} sizes="(max-width:900px) 100vw, 60vw" fetchPriority="high" data-par="4" style={{objectPosition:focus(g.cover_focus_x,g.cover_focus_y)}}/></div>:null}
-        <div className="info vn-rv"><Link href="/galeria"><s aria-hidden="true">←</s> Galeria</Link><p>{type}<br/>{g.photos.length} {g.photos.length===1?'fotografia':'fotografias'}</p></div>
+        <div className="info vn-rv"><Link className="vn-bt" href="/galeria"><s aria-hidden="true">←</s> Galeria</Link><p>{type}<br/>{g.photos.length} {g.photos.length===1?'fotografia':'fotografias'}</p></div>
         <h1 className="vn-ti"><span className="li"><span>{first} </span></span>{rest.length?<span className="li" style={{'--i':1} as React.CSSProperties}><span><em>{rest.join(' ')}</em></span></span>:null}</h1>
       </header>
       {g.description?<section className="vn-ens-texto vn-w"><p className="vn-tinta">{g.description.split(/\s+/).filter(Boolean).map((word:string,index:number)=><span key={index}>{word} </span>)}</p></section>:null}

@@ -9,7 +9,7 @@ export const viewport: Viewport = { colorScheme: 'only light' };
 
 export default function PrivacyPage() {
   return <Shell active="" invite={false}>
-    <main className="vn-legal vn-w"><header><p>RGPD · Privacidade</p><h1>Política de Privacidade</h1><p><strong>Última atualização:</strong> 5 de setembro de 2026.</p></header><div className="texto">
+    <main className="vn-legal vn-w"><header><p>RGPD · Privacidade</p><h1 className="vn-ti"><span className="li"><span>Política de Privacidade</span></span></h1><p><strong>Última atualização:</strong> 5 de setembro de 2026.</p></header><div className="texto">
       <p>Esta política explica como os dados pessoais são tratados quando visita o site, envia uma mensagem, contrata um serviço fotográfico ou utiliza uma galeria privada.</p>
       <h2>1. Responsável pelo tratamento</h2><p>Rangel Santos Fotografia, com atividade em Vale de Cambra, Aveiro, Portugal. Para assuntos de privacidade, utilize <a href="mailto:rangelsantos1812@gmail.com">rangelsantos1812@gmail.com</a>.</p>
       <h2>2. Dados que podemos tratar</h2><ul><li>Nome, e-mail, telefone e conteúdo das mensagens enviadas.</li><li>Informações necessárias à marcação e execução do serviço.</li><li>Fotografias produzidas no âmbito do serviço contratado.</li><li>Login, senha da galeria, escolhas de fotografias e estado de entrega.</li><li>Registros técnicos de segurança, como tentativas de acesso e identificadores de rede transformados em código não reversível.</li><li>Estatísticas anónimas de visitas, somente quando autorizadas.</li></ul>
