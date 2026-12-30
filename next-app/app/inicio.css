@@ -7,7 +7,7 @@ html:has(.vn){color-scheme:only light}html:has(.vn),body:has(.vn){background:#e6
 /* --u: um pixel até 2200 px de largura; em monitores 2K e 4K os textos pequenos e os botões crescem com o ecrã */
 --u:max(1px,.0455vw);
 background:var(--claro);color:var(--tinta);font:400 calc(17*var(--u))/1.55 var(--b);color-scheme:only light;-webkit-text-size-adjust:100%;overflow-x:clip}
-.vn *{min-width:0}
+.vn *{min-width:0}.vn :is(a,button){-webkit-tap-highlight-color:transparent}
 .vn button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .vn :is(h1,h2,h3){font-family:var(--d);font-weight:400;letter-spacing:-.035em;line-height:.95;text-wrap:balance}
 .vn :is(a,button):focus-visible{outline:2px solid currentColor;outline-offset:4px}
