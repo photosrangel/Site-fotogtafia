@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { getNativePageData } from '@/lib/site-content';
-import { currentYear } from '@/lib/current-year';
 import { instagramContact, whatsappContact } from '@/lib/contacts';
 
 /* invite: a frase final com os botões; sai nas páginas onde repetiria o que já lá está. */
@@ -8,7 +7,7 @@ export async function Footer({ invite = true }: { invite?: boolean }) {
   const { settings } = await getNativePageData('contato');
   const whatsapp = whatsappContact(settings.whatsapp).url;
   /* No telemóvel, a parte depois do travessão fica de fora para a linha caber. */
-  const [owner, activity] = currentYear(settings.footer_text || '© 2027 Rangel Santos — Fotografia').split(/(?=\s+—\s)/);
+  const [owner, activity] = (settings.footer_text || '© 2027 Rangel Santos — Fotografia').split(/(?=\s+—\s)/);
   return <footer className="vn-rodape">
     {invite ? <div className="vn-fecho vn-w">
       <h2 className="vn-ti vn-h2"><span className="li"><span>Vamos criar algo</span></span><span className="li" style={{ '--i': 1 } as React.CSSProperties}><span>que devolve <em>confiança.</em></span></span></h2>
