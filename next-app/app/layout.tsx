@@ -5,6 +5,7 @@ import { PublishedVisualDesign } from '@/components/published-visual-design';
 import { FloatingWhatsApp } from '@/components/floating-whatsapp';
 import { getPublishedDesignConfig } from '@/lib/published-design';
 import { PrivacyAnalytics } from '@/components/privacy-analytics';
+import { siteDesignCss } from '@/public/legacy/js/core/site-design-css.js';
 
 export async function generateMetadata(): Promise<Metadata> {
   const publishedDesign = await getPublishedDesignConfig();
@@ -32,11 +33,13 @@ export const revalidate = 30;
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const publishedDesign = await getPublishedDesignConfig();
   const visualOverrides = publishedDesign.inline_styles || {};
+  const designCss = siteDesignCss(publishedDesign);
   return (
     <html lang="pt-PT" translate="no" className="notranslate" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <meta name="google" content="notranslate" />
         <link rel="stylesheet" href="/legacy/css/style.css?v=67-gallery-mobile-2" />
+        {designCss ? <style id="site-design-css" dangerouslySetInnerHTML={{ __html: designCss }} /> : null}
       </head>
       <body suppressHydrationWarning><HydrationMarker /><PublishedVisualDesign overrides={visualOverrides}/>{children}<FloatingWhatsApp config={publishedDesign}/><PrivacyAnalytics /></body>
     </html>

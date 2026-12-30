@@ -56,6 +56,7 @@ import {
   getPublicUrlFromBucket,
   createSignedUrlsFromBucket
 } from './core/storage-service.js';
+import { siteDesignCss } from './core/site-design-css.js';
 import { storagePathForBucket } from './core/storage-service.js';
 import { uploadGalleryPhoto } from './features/galleries/gallery-upload-service.js';
 import { uploadSessionPhoto } from './features/sessions/session-upload-service.js';
@@ -7128,6 +7129,12 @@ function applyDesignPreview() {
       }
     }
   `;
+
+  /* Páginas públicas: as mesmas regras do site, no lugar do CSS já publicado. */
+  if (doc.querySelector('.native-page')) {
+    doc.getElementById('site-design-css')?.setAttribute('media', 'not all');
+    style.textContent = siteDesignCss(collectDesignConfig());
+  }
 
   doc.body.classList.remove('design-preview-animate-page');
 

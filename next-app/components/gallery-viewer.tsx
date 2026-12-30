@@ -54,7 +54,8 @@ export function GalleryViewer({photos, galleryTitle}: GalleryViewerProps) {
     if (!grid) return;
     const items = [...grid.querySelectorAll<HTMLElement>('.public-gallery-photo')];
     const width = grid.clientWidth;
-    const gap = Number.parseFloat(getComputedStyle(grid).gap) || 6;
+    const parsedGap = Number.parseFloat(getComputedStyle(grid).gap);
+    const gap = Number.isFinite(parsedGap) ? parsedGap : 6;
     if (!width) return;
 
     if (width <= 760) {
