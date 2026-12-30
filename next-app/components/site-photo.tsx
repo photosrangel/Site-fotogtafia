@@ -4,7 +4,8 @@ import type { ImgHTMLAttributes } from 'react';
 
 /* Tem de coincidir com images.deviceSizes/imageSizes/qualities em next.config.ts. */
 const WIDTHS = [384, 640, 960, 1440];
-const QUALITY = 82;
+/* 95: abaixo disso os fundos escuros de estúdio ficam com faixas no degradê. */
+const QUALITY = 95;
 
 function resizedSet(src: string) {
   if (!/^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\/site-gallery\//.test(src)) return undefined;

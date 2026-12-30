@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [{ protocol: 'https', hostname: 'xgjxbcxytwdetmsxycrq.supabase.co', pathname: '/storage/v1/object/public/site-gallery/**' }],
     deviceSizes: [640, 960, 1440],
     imageSizes: [384],
-    qualities: [82],
+    qualities: [95],
     minimumCacheTTL: 2678400
   },
   async redirects() {
