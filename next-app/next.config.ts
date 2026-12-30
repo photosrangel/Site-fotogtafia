@@ -6,7 +6,14 @@ const scriptPolicy = `script-src 'self' 'unsafe-inline'${isDevelopment ? " 'unsa
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  images:{remotePatterns:[{protocol:'https',hostname:'**.supabase.co'}]},
+  /* Miniaturas do portefólio (components/site-photo.tsx). Poucos tamanhos e cache longa para gastar pouco do limite da Vercel. */
+  images: {
+    remotePatterns: [{ protocol: 'https', hostname: 'xgjxbcxytwdetmsxycrq.supabase.co', pathname: '/storage/v1/object/public/site-gallery/**' }],
+    deviceSizes: [640, 960, 1440],
+    imageSizes: [384],
+    qualities: [82],
+    minimumCacheTTL: 2678400
+  },
   async redirects() {
     return [{
       source: '/area-cliente',

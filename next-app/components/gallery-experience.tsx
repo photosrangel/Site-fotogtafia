@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useRef, useState } from 'react';
+import { SitePhoto } from '@/components/site-photo';
 import type { PublicCategory, PublicGallery, PublicTrail } from '@/lib/public-gallery';
 
 const normalizeName = (value?: string) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -67,7 +68,7 @@ export function GalleryExperience({ trails, categories, galleries }: {
     </div>
     <div className={`grid gallery-adaptive-grid${showingAll ? ' gallery-all-selected-grid' : ''}`}>
       {visible.length ? visible.map(item => <Link key={item.id} href={`/galeria/${item.slug}`} className="frame" data-category={item.categorySlug} aria-label={`Abrir ensaio ${item.title}`}>
-        <img src={item.cover_url || item.photos[0].image_url} alt={`Capa do ensaio: ${item.title}`} loading="lazy" style={{ objectPosition: `${item.cover_focus_x ?? 50}% ${item.cover_focus_y ?? 50}%` }}/>
+        <SitePhoto sizes="(max-width:760px) 60vw, 34vw" src={item.cover_url || item.photos[0].image_url} alt={`Capa do ensaio: ${item.title}`} loading="lazy" style={{ objectPosition: `${item.cover_focus_x ?? 50}% ${item.cover_focus_y ?? 50}%` }}/>
         <span className="frame-count">{item.photos.length} {item.photos.length === 1 ? 'foto' : 'fotos'}</span>
         <div className="frame-title-bar">{item.title}</div>
         <div className="frame-caption"><span>Ver ensaio completo →</span></div>
