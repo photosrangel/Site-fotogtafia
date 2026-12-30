@@ -1,7 +1,6 @@
 'use client';
 
 import {useEffect, useLayoutEffect, useState} from 'react';
-import {photoSrcSet} from '@/lib/site-photo';
 
 type LegacyPayload = {
   markup: string;
@@ -10,8 +9,8 @@ type LegacyPayload = {
 
 const CLIENT_COVER_CACHE = 'photosrangel:client-cover:v1';
 
-/* photo: fotografia da entrada, usada enquanto não houver uma escolhida no Admin. */
-export function NativeClientArea({ photo }: { photo?: string }) {
+/* backdrop: fundo da entrada, usado enquanto não houver uma fotografia escolhida no Admin. */
+export function NativeClientArea({ backdrop, tall }: { backdrop?: { wide: string; tall: string }; tall: string }) {
   const [payload, setPayload] = useState<LegacyPayload | null>(null);
   const [loadError, setLoadError] = useState(false);
 
@@ -27,14 +26,17 @@ export function NativeClientArea({ photo }: { photo?: string }) {
         const documentSource = new DOMParser().parseFromString(source, 'text/html');
         const moduleScript = documentSource.querySelector<HTMLScriptElement>('body script[type="module"]');
         documentSource.querySelectorAll('body script').forEach(script => script.remove());
-        if (photo) {
+        if (backdrop) {
+          const picture = documentSource.createElement('picture');
+          const source = documentSource.createElement('source');
+          source.media = tall;
+          source.srcset = backdrop.tall;
           const image = documentSource.createElement('img');
           image.className = 'client-access-photo';
           image.alt = '';
-          image.src = photo;
-          const srcSet = photoSrcSet(photo);
-          if (srcSet) { image.srcset = srcSet; image.sizes = '(max-width: 900px) and (orientation: portrait), (max-width: 600px) 100vw, 52vw'; }
-          documentSource.querySelector('.client-access-visual')?.prepend(image);
+          image.src = backdrop.wide;
+          picture.append(source, image);
+          documentSource.querySelector('.client-access-visual')?.prepend(picture);
         }
         setPayload({
           markup: documentSource.body.innerHTML,
@@ -46,15 +48,13 @@ export function NativeClientArea({ photo }: { photo?: string }) {
         if (!cancelled) setLoadError(true);
       });
     return () => { cancelled = true; };
-  }, [photo]);
+  }, [backdrop, tall]);
 
   useLayoutEffect(() => {
     if (!payload) return;
     document.body.classList.add('client-area-premium');
     // Sair daqui recarrega a página: assim nada da sessão da cliente fica na memória do site.
     document.documentElement.dataset.vnRecarregar = '1';
-    const photoElement = document.querySelector<HTMLImageElement>('.client-access-photo');
-    if (photoElement) photoElement.onerror = () => { photoElement.onerror = null; photoElement.removeAttribute('srcset'); };
     try {
       const cached = JSON.parse(localStorage.getItem(CLIENT_COVER_CACHE) || '{}');
       const visual = document.querySelector<HTMLElement>('.client-access-visual');
