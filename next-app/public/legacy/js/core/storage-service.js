@@ -24,8 +24,9 @@ export async function removeFromBucket(bucket, paths) {
   return supabase.storage.from(bucket).remove(paths);
 }
 
+// Sem limite indicado, o Supabase devolve só 100 arquivos. 1000 é o máximo por pedido.
 export async function listBucketFolder(bucket, path) {
-  return supabase.storage.from(bucket).list(path);
+  return supabase.storage.from(bucket).list(path, { limit: 1000 });
 }
 
 export function storagePathForBucket(url, bucket) {

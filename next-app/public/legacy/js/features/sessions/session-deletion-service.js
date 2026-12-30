@@ -68,13 +68,17 @@ export async function deleteSessionPhotosWithAssets({ photos, session, bucket })
 export async function deleteSessionWithAssets({ sessionId, bucket }) {
   let removedAssets = 0;
   for (const folder of ['prova', 'final']) {
-    const listed = await listBucketFolder(bucket, `${sessionId}/${folder}`);
-    if (listed.error) return { error: listed.error, stage: 'list-assets' };
-    const paths = (listed.data || []).map(file => `${sessionId}/${folder}/${file.name}`);
-    if (paths.length) {
+    // Repete até a pasta ficar vazia: cada pedido traz no máximo 1000 arquivos.
+    while (true) {
+      const listed = await listBucketFolder(bucket, `${sessionId}/${folder}`);
+      if (listed.error) return { error: listed.error, stage: 'list-assets' };
+      const paths = (listed.data || []).map(file => `${sessionId}/${folder}/${file.name}`);
+      if (!paths.length) break;
       const storage = await removeFromBucket(bucket, paths);
       if (storage.error) return { error: storage.error, stage: 'storage' };
-      removedAssets += paths.length;
+      // O Storage pode recusar sem dar erro; sem isto, ficaria a repetir para sempre.
+      if (!storage.data?.length) return { error: new Error('Não foi possível apagar as fotografias. O ensaio foi mantido.'), stage: 'storage' };
+      removedAssets += storage.data.length;
     }
   }
   const database = await removeSession(sessionId);
