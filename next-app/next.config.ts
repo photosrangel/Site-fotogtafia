@@ -9,7 +9,11 @@ const nextConfig: NextConfig = {
   /* As miniaturas saem de app/foto; o redutor da Vercel não é usado. */
   images: { unoptimized: true },
   async redirects() {
-    return [{
+    return [
+      /* Páginas do site antigo que ainda possam estar guardadas em algum lado. */
+      { source: '/legacy/index.html', destination: '/', permanent: true },
+      { source: '/legacy/:page(galeria|sobre|contato|privacidade|termos).html', destination: '/:page', permanent: true },
+    {
       source: '/area-cliente',
       has: [{ type: 'host', value: 'photosrangel.vercel.app' }],
       destination: 'https://photosrangel.pt/area-cliente',

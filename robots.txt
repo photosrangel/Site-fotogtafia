@@ -1,6 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /admin
-Disallow: /admin-v2.html
-Disallow: /area-cliente
-Sitemap: https://photosrangel.pt/sitemap.xml
