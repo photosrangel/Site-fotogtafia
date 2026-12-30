@@ -1380,6 +1380,8 @@ async function entrar(slug, codigo, turnstileToken) {
       ? 'Muitas tentativas. Aguarde alguns minutos e tente novamente.'
       : data?.erro === 'Não foi possível verificar o acesso agora.'
         ? data.erro
+        : data?.expirada
+          ? 'O prazo desta galeria terminou. Fale com o fotógrafo.'
         : 'Link ou código inválido. Confira com o fotógrafo.';
     acessoMsg.className = 'msg erro';
     return;
