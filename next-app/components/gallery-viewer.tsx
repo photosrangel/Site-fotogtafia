@@ -1,12 +1,14 @@
 'use client';
 
 import { SitePhoto } from '@/components/site-photo';
-import {useCallback, useEffect, useRef, useState} from 'react';
+import { css, mosaic } from '@/lib/mosaic';
+import {type CSSProperties, useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
 
 type GalleryPhoto = {
   id: string;
   image_url: string;
   alt_text?: string | null;
+  ratio: number;
 };
 
 type GalleryViewerProps = {
@@ -16,11 +18,42 @@ type GalleryViewerProps = {
 
 export function GalleryViewer({photos, galleryTitle}: GalleryViewerProps) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
+  const [ratios, setRatios] = useState(() => photos.map(photo => photo.ratio));
+  /* A miniatura onde se tocou: a fotografia ampliada cresce a partir dela e volta para ela. */
+  const origin = useRef<HTMLElement | null>(null);
+  const figure = useRef<HTMLElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const isOpen = activeIndex !== null;
+  const activeRef = useRef<number | null>(null);
+  useLayoutEffect(() => { activeRef.current = activeIndex; });
 
-  const close = useCallback(() => setActiveIndex(null), []);
+  const fly = useCallback((opening: boolean) => {
+    const image = figure.current?.querySelector('img'), from = origin.current?.getBoundingClientRect();
+    if (!image || !from || matchMedia('(prefers-reduced-motion:reduce)').matches) return null;
+    const to = image.getBoundingClientRect();
+    if (!to.width || from.bottom < 0 || from.top > innerHeight) return null;
+    const small = `translate(${from.left + from.width / 2 - to.left - to.width / 2}px,${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${from.width / to.width})`;
+    return image.animate({ transform: opening ? [small, 'none'] : ['none', small] }, { duration: opening ? 620 : 380, easing: 'cubic-bezier(.2,.75,.15,1)', fill: opening ? 'none' : 'forwards' });
+  }, []);
+  /* Enquanto a fotografia original chega, vê-se por trás a miniatura que já está carregada. */
+  useLayoutEffect(() => {
+    const image = figure.current?.querySelector('img');
+    const small = activeIndex === null ? '' : document.querySelectorAll<HTMLImageElement>('.public-gallery-photo img')[activeIndex]?.currentSrc;
+    if (image && small) image.style.background = `url("${small}") center/100% 100% no-repeat`;
+  }, [activeIndex]);
+  useLayoutEffect(() => { if (isOpen) fly(true); }, [isOpen, fly]);
+  const closing = useRef(false);
+  const close = useCallback(() => {
+    if (closing.current) return;
+    const index = activeRef.current;
+    origin.current = index === null ? null : document.querySelectorAll<HTMLElement>('.public-gallery-photo')[index] || null;
+    const back = fly(false);
+    const done = () => { closing.current = false; setActiveIndex(null); origin.current?.focus({ preventScroll: true }); };
+    if (!back) { done(); return; }
+    closing.current = true;
+    figure.current?.closest('.public-gallery-lightbox')?.classList.add('fecha');
+    back.finished.then(done, done);
+  }, [fly]);
   const previous = useCallback(() => {
     setActiveIndex(index => index === null ? null : (index - 1 + photos.length) % photos.length);
   }, [photos.length]);
@@ -51,93 +84,24 @@ export function GalleryViewer({photos, galleryTitle}: GalleryViewerProps) {
   const after = activeIndex === null ? null : photos[(activeIndex + 1) % photos.length];
   const hasNeighbors = photos.length > 1;
 
-  const layoutGalleryRows = useCallback(() => {
-    const grid = gridRef.current;
-    if (!grid) return;
-    const items = [...grid.querySelectorAll<HTMLElement>('.public-gallery-photo')];
-    /* Para baixo: arredondar para cima faz a linha não caber e partir-se. */
-    const width = Math.floor(grid.getBoundingClientRect().width);
-    const parsedGap = Number.parseFloat(getComputedStyle(grid).gap);
-    const gap = Number.isFinite(parsedGap) ? parsedGap : 6;
-    if (!width) return;
-
-    if (width <= 760) {
-      for (let index = 0; index < items.length; index += 2) {
-        const pair = items.slice(index, index + 2);
-        const ratios = pair.map(item => Number(item.dataset.ratio) || 1);
-        const usableWidth = pair.length === 2 ? width - gap : width;
-        const height = pair.length === 2
-          ? usableWidth / (ratios[0] + ratios[1])
-          : Math.min(width / ratios[0], width * .78);
-        pair.forEach((item, pairIndex) => {
-          const itemWidth = ratios[pairIndex] * height;
-          item.style.width = `${itemWidth}px`;
-          item.style.height = `${height}px`;
-          item.style.flexBasis = `${itemWidth}px`;
-        });
-      }
-      return;
-    }
-
-    /* Computador: divide as fotografias em linhas cheias, com altura o mais perto possível
-       da desejada (cerca de quatro verticais ou duas horizontais por linha). */
-    const targetHeight = width * .35;
-    const ratios = items.map(item => Number(item.dataset.ratio) || 1);
-    const best = [{ cost: 0, start: 0, height: 0 }];
-    for (let end = 1; end <= items.length; end += 1) {
-      best[end] = { cost: Infinity, start: 0, height: 0 };
-      let ratioSum = 0;
-      for (let start = end - 1; start >= 0; start -= 1) {
-        ratioSum += ratios[start];
-        const height = (width - gap * (end - start - 1)) / ratioSum;
-        const cost = best[start].cost + (end - start) * Math.log(height / targetHeight) ** 2;
-        if (cost < best[end].cost) best[end] = { cost, start, height };
-      }
-    }
-    for (let end = items.length; end > 0; end = best[end].start) {
-      const height = Math.min(best[end].height, targetHeight * 1.4);
-      for (let index = best[end].start; index < end; index += 1) {
-        const itemWidth = ratios[index] * height;
-        items[index].style.width = `${itemWidth}px`;
-        items[index].style.height = `${height}px`;
-        items[index].style.flexBasis = `${itemWidth}px`;
-      }
-    }
-  }, []);
-
-  const registerImage = useCallback((image: HTMLImageElement) => {
-    const item = image.closest<HTMLElement>('.public-gallery-photo');
-    if (!item || !image.naturalWidth || !image.naturalHeight) return;
+  /* Se a medida lida no servidor falhar, corrige quando a fotografia chega. */
+  const check = (index: number, image: HTMLImageElement) => {
     const ratio = image.naturalWidth / image.naturalHeight;
-    item.dataset.ratio = String(ratio);
-    item.dataset.orientation = ratio > 1.18 ? 'landscape' : ratio < .85 ? 'portrait' : 'square';
-    requestAnimationFrame(layoutGalleryRows);
-  }, [layoutGalleryRows]);
-
-  useEffect(() => {
-    const grid = gridRef.current;
-    if (!grid) return;
-    const resizeAll = () => grid.querySelectorAll<HTMLImageElement>('.public-gallery-photo img').forEach(image => {
-      /* No computador carregam logo, para as linhas não mudarem de lugar durante a leitura. */
-      if (grid.clientWidth > 760) image.loading = 'eager';
-      if (image.complete) registerImage(image);
-    });
-    resizeAll();
-    const observer = new ResizeObserver(resizeAll);
-    observer.observe(grid);
-    return () => observer.disconnect();
-  }, [photos, registerImage]);
+    if (ratio && Math.abs(ratio / ratios[index] - 1) > .02) setRatios(all => all.map((value, i) => i === index ? ratio : value));
+  };
+  const wide = mosaic(ratios, false), narrow = mosaic(ratios, true);
 
   return <>
-    <div ref={gridRef} className="public-gallery-grid">
+    <div className={`vn-mosaico${photos.length === 1 ? ' so' : ''}`} style={{ '--h': css(wide.height), '--h2': css(narrow.height) } as CSSProperties}>
       {photos.map((photo, index) => <button
         className="public-gallery-photo vn-ob"
         key={photo.id}
         type="button"
-        onClick={() => setActiveIndex(index)}
+        style={{ '--i': index % 3, aspectRatio: ratios[index], '--x': css(wide.tiles[index].x), '--y': css(wide.tiles[index].y), '--w': css(wide.tiles[index].w), '--x2': css(narrow.tiles[index].x), '--y2': css(narrow.tiles[index].y), '--w2': css(narrow.tiles[index].w) } as CSSProperties}
+        onClick={event => { origin.current = event.currentTarget; setActiveIndex(index); }}
         aria-label={`Ampliar fotografia ${index + 1} de ${photos.length}`}
       >
-        <span className="vn-cor vn-toque vn-foto"><span className="cl"><SitePhoto sizes="(max-width:760px) 50vw, 28vw" src={photo.image_url} alt={photo.alt_text || `Fotografia da galeria ${galleryTitle}`} loading="lazy" onLoad={event => registerImage(event.currentTarget)} /></span></span>
+        <span className="vn-cor vn-toque vn-foto"><span className="cl"><SitePhoto sizes={`(max-width:900px) and (orientation:portrait) ${Math.round(narrow.tiles[index].w[0] * 100)}vw, ${Math.round(wide.tiles[index].w[0] * 100)}vw`} src={photo.image_url} alt={photo.alt_text || `Fotografia da galeria ${galleryTitle}`} loading="lazy" onLoad={event => check(index, event.currentTarget)} /></span></span>
       </button>)}
     </div>
 
@@ -166,8 +130,8 @@ export function GalleryViewer({photos, galleryTitle}: GalleryViewerProps) {
           <img src={before.image_url} alt="" />
         </button> : <span />}
 
-        <figure key={current.id} className="public-gallery-current">
-          <img src={current.image_url} alt={current.alt_text || `Fotografia ampliada da galeria ${galleryTitle}`} />
+        <figure key={current.id} ref={figure} className="public-gallery-current">
+          <img width={Math.round(3000 * ratios[activeIndex!])} height={3000} src={current.image_url} alt={current.alt_text || `Fotografia ampliada da galeria ${galleryTitle}`} />
         </figure>
 
         {hasNeighbors && after ? <button className="public-gallery-neighbor public-gallery-neighbor-next" type="button" onClick={next} aria-label="Ver próxima fotografia">

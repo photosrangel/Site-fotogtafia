@@ -6,6 +6,7 @@ import {Shell} from '@/components/home/shell';
 import {SitePhoto} from '@/components/site-photo';
 import {GalleryViewer} from '@/components/gallery-viewer';
 import {getPublicGalleryData} from '@/lib/public-gallery';
+import {photoRatio} from '@/lib/photo-size';
 import {createSupabasePublicClient} from '@/lib/supabase/public';
 
 export const viewport:Viewport={colorScheme:'only light'};
@@ -48,18 +49,24 @@ export default async function Page({params}:Props){
   /* Sem enquadramento escolhido no Admin (50/50), o corte largo mostra a parte de cima, onde costuma estar o rosto. */
   const focus=(x?:number|null,y?:number|null)=>`${x??50}% ${(x??50)===50&&(y??50)===50?16:y}%`;
   const position=galleries.findIndex(item=>item.slug===g.slug);
-  const next=galleries.length>1?galleries[(position+1)%galleries.length]:undefined;
+  /* O ensaio seguinte é sempre da mesma área: os retratos profissionais não levam ao trabalho artístico. */
+  const world=galleries.filter(item=>item.trailId===galleries[position]?.trailId);
+  const next=world.length>1?world[(world.findIndex(item=>item.slug===g.slug)+1)%world.length]:undefined;
+  const [heroRatio,...ratios]=await Promise.all([hero?photoRatio(hero):.8,...g.photos.map(photo=>photoRatio(photo.image_url))]);
+  const photos=g.photos.map((photo,index)=>({...photo,ratio:ratios[index]}));
   const [first,...rest]=g.title.trim().split(/\s+/);
   const type=g.session_type||(position>=0?`Ensaio ${galleries[position].categoryName}`:'Ensaio fotográfico');
   return <Shell active="/galeria">
     <main className="vn-ens">
-      <header className="vn-ens-topo vn-abre">
-        {hero?<div className="f vn-foto"><SitePhoto src={hero} alt={`Capa do ensaio: ${g.title}`} sizes="(max-width:900px) 100vw, 60vw" fetchPriority="high" data-par="4" style={{objectPosition:focus(g.cover_focus_x,g.cover_focus_y)}}/></div>:null}
-        <div className="info vn-rv"><Link className="vn-bt" href="/galeria"><s aria-hidden="true">←</s> Galeria</Link><p>{type}<br/>{g.photos.length} {g.photos.length===1?'fotografia':'fotografias'}</p></div>
-        <h1 className="vn-ti"><span className="li"><span>{first} </span></span>{rest.length?<span className="li" style={{'--i':1} as React.CSSProperties}><span><em>{rest.join(' ')}</em></span></span>:null}</h1>
+      <header className="vn-ens-capa vn-abre" style={{'--r':heroRatio,'--n':Math.max(...g.title.trim().split(/\s+/).map((word:string)=>word.length),5)} as React.CSSProperties}>
+        <div className="info"><Link className="vn-bt" href="/galeria"><s aria-hidden="true">←</s> Galeria</Link></div>
+        <div className="nome"><p className="vn-rv">{type}<br/>{g.photos.length} {g.photos.length===1?'fotografia':'fotografias'}</p>
+        <h1 className="vn-ti"><span className="li"><span>{first} </span></span>{rest.length?<span className="li" style={{'--i':1} as React.CSSProperties}><span><em>{rest.join(' ')}</em></span></span>:null}</h1></div>
+        {hero?<div className="f vn-foto"><SitePhoto src={hero} alt={`Capa do ensaio: ${g.title}`} sizes="(max-width:900px) 100vw, 45vw" fetchPriority="high"/></div>:null}
+        <a className="seta vn-redondo vn-toque" href="#fotografias" aria-label="Ver as fotografias"><span aria-hidden="true">↓</span></a>
       </header>
       {g.description?<section className="vn-ens-texto vn-w"><p className="vn-tinta">{g.description.split(/\s+/).filter(Boolean).map((word:string,index:number)=><span key={index}>{word} </span>)}</p></section>:null}
-      <section className="vn-ens-fotos vn-w" aria-label="Fotografias do ensaio"><GalleryViewer photos={g.photos} galleryTitle={g.title}/></section>
+      <section className="vn-ens-fotos vn-w" id="fotografias" aria-label="Fotografias do ensaio"><GalleryViewer photos={photos} galleryTitle={g.title}/></section>
       {details.length>0||g.cta_text?<section className="vn-ficha vn-w">{details.length>0?<dl>{details.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>:null}{g.cta_text?<Link className="vn-bt ch" href={g.cta_url||'/contato'}>{g.cta_text}</Link>:null}</section>:null}
       {next?<Link className="vn-prox vn-toque" href={`/galeria/${next.slug}`}><span className="t vn-ti"><small>Próximo ensaio</small><span className="nome"><span className="li"><span>{next.title.split(' ')[0]}</span></span><span className="li" style={{'--i':1} as React.CSSProperties}><span><em>{next.title.split(' ').slice(1).join(' ')}</em></span></span></span></span><span className="f vn-foto"><SitePhoto src={next.cover_url||next.photos[0].image_url} alt="" loading="lazy" sizes="(max-width:900px) 100vw, 42vw" style={{objectPosition:focus(next.cover_focus_x,next.cover_focus_y)}}/></span></Link>:null}
     </main>
