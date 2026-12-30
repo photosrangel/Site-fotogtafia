@@ -1,0 +1,20 @@
+import Link from 'next/link';
+import { getNativePageData } from '@/lib/site-content';
+import { instagramContact, whatsappContact } from '@/lib/contacts';
+
+export async function Footer() {
+  const { settings } = await getNativePageData('contato');
+  const whatsapp = whatsappContact(settings.whatsapp).url;
+  return <footer className="vn-rodape">
+    <div className="vn-fecho vn-w">
+      <h2 className="vn-ti vn-h2"><span className="li"><span>Vamos criar algo</span></span><span className="li" style={{ '--i': 1 } as React.CSSProperties}><span>que devolve</span></span><span className="li" style={{ '--i': 2 } as React.CSSProperties}><span><em>confiança.</em></span></span></h2>
+      <div className="vn-acs"><Link className="vn-bt ch" href="/contato">Agendar sessão <s aria-hidden="true">→</s></Link><a className="vn-bt" href={whatsapp} target="_blank" rel="noopener">WhatsApp</a></div>
+    </div>
+    <div className="vn-rod vn-w">
+      <div><Link href="/">Início</Link><Link href="/galeria">Galeria</Link><Link href="/sobre">Sobre</Link><Link href="/contato">Contato</Link></div>
+      <div><a href={instagramContact(settings.instagram_url).url} target="_blank" rel="noopener">Instagram</a><a href={whatsapp} target="_blank" rel="noopener">WhatsApp</a><Link href="/area-cliente">Área do Cliente</Link></div>
+      <div><Link href="/privacidade">Privacidade</Link><Link href="/termos">Termos</Link><a href="#definicoes-privacidade">Definições de privacidade</a></div>
+      <p><span id="footer-text-preview">{settings.footer_text || '© 2026 Rangel Santos — Fotografia'}</span><br/>{settings.location || 'Vale de Cambra, Portugal'}</p>
+    </div>
+  </footer>;
+}

@@ -13,30 +13,9 @@ function scaleFor(override: VisualOverride, mobile = false) {
   return Number.isFinite(rawScale) ? Math.max(50, Math.min(maximumScale, rawScale)) : 100;
 }
 
-/*
- * O efeito abaixo também é renderizado pelo servidor. Assim, o navegador já
- * recebe o tamanho móvel do título no primeiro quadro e não mostra por alguns
- * instantes o tamanho padrão antes de o JavaScript iniciar.
- */
-function initialVisualCss(overrides: Record<string, VisualOverride>) {
-  const title = overrides['hero-title'];
-  if (!title) return '';
-  const scale = scaleFor(title, true) / 100;
-  const mobile = { ...title, ...(title.mobile || {}) };
-  const declarations = [
-    `font-size:clamp(${(2.4 * scale).toFixed(4)}rem,${(11.4 * scale).toFixed(4)}vw,${(3 * scale).toFixed(4)}rem)!important`,
-    mobile.bold ? 'font-weight:700!important' : '',
-    mobile.italic ? 'font-style:italic!important' : '',
-    mobile.align ? `text-align:${mobile.align}!important` : '',
-    Number(mobile.x || 0) || Number(mobile.y || 0)
-      ? `translate:${Number(mobile.x || 0)}px ${Number(mobile.y || 0)}px!important`
-      : '',
-  ].filter(Boolean).join(';');
-  return `@media(max-width:520px){#hero-title{${declarations}}}`;
-}
-
 function getBaseFontSize(element: VisualElement, mobile: boolean) {
-  const key = mobile ? 'mobile' : 'desktop';
+  // Por largura: ao redimensionar a janela, o tamanho volta a partir da medida natural desse ecrã.
+  const key = `${mobile ? 'mobile' : 'desktop'}-${element.ownerDocument.defaultView?.innerWidth}`;
   element.__publishedBaseFontSizes ||= {};
   if (!element.__publishedBaseFontSizes[key]) {
     const previous = element.style.fontSize;
@@ -155,5 +134,5 @@ export function PublishedVisualDesign({ overrides }: { overrides: Record<string,
     };
   }, [overrides]);
 
-  return <style data-published-visual-initial dangerouslySetInnerHTML={{ __html: initialVisualCss(overrides) }} />;
+  return null;
 }

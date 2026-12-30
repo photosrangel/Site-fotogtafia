@@ -67,5 +67,40 @@ export function siteDesignCss(config) {
   const radius = num(c.image_radius, 0, 18, 0);
   if (radius) css.push(`${frame},${frame} img{border-radius:${radius}px!important}`);
 
-  return css.join('\n');
+  css.push(...homeCss(c, { logo, blur, ms, ease, sectionFrom, type, width, space, overlay, gap, radius }));
+
+  return css.filter(Boolean).join('\n');
+}
+
+/* Página inicial nova (.vn): os mesmos controlos, traduzidos para fundo claro e sem cápsula no menu. */
+function homeCss(c, { logo, blur, ms, ease, sectionFrom, type, width, space, overlay, gap, radius }) {
+  const nav = '.vn .vn-nav';
+  const closed = `${nav}:not(.ab)`;
+  const css = [];
+  if (c.nav_style === 'transparent') css.push(`${closed}{background:transparent;color:#e6e3dc;mix-blend-mode:difference}${closed} .vn-bt{--c:#e6e3dc;--t:#0b0b0a}`);
+  if (c.nav_style === 'solid') css.push(`${closed}{background:#e6e3dc}`);
+  if (c.nav_position === 'static') css.push(`${nav}{position:absolute;transform:none}`);
+  if (c.nav_density === 'compact') css.push(`${nav}{--nav-y:6px}@media(max-width:900px){${nav}{--nav-y:4px}}`);
+  if (c.nav_density === 'airy') css.push(`${nav}{--nav-y:28px}@media(max-width:900px){${nav}{--nav-y:18px}}`);
+  if (logo !== 100) css.push(`.vn .vn-logo{transform:scale(${logo / 100});transform-origin:left center}`);
+  if (c.nav_cta === 'filled') css.push(`@media(min-width:901px){${nav} .vn-cta{background:#0b0b0a;color:#e6e3dc;padding:0 20px;border-radius:99px}}`);
+  if (c.nav_cta === 'hidden') css.push(`${nav} .vn-cta{display:none}`);
+  if (blur && c.nav_style !== 'transparent') css.push(`${closed}:not(.topo){background:rgba(230,227,220,.72)}${closed}:not(.topo)::before{content:"";position:absolute;inset:0;z-index:-1;-webkit-backdrop-filter:blur(${blur}px);backdrop-filter:blur(${blur}px)}`);
+  if (sectionFrom) {
+    const end = c.motion_speed === 'fast' ? 140 : c.motion_speed === 'slow' ? 420 : 260;
+    css.push(`@media(prefers-reduced-motion:no-preference){@supports(animation-timeline:view()){@keyframes siteDesignSection{from{${sectionFrom}}}.vn :is(.vn-cats>div,.vn-man,.vn-obs>div,.vn-passos>ol,.vn-sob .t,.vn-fecho){animation:siteDesignSection linear backwards;animation-timeline:view();animation-range:entry 0px entry ${end}px}}}`);
+  }
+  if (c.motion_speed === 'fast' || c.motion_speed === 'slow') css.push(`.vn-js .vn .li>span,.vn-js .vn .vn-rv,.vn-js .vn .vn-ob .cl{transition-duration:${c.motion_speed === 'fast' ? '.6s' : '1.9s'}}`);
+  const photo = '.vn .vn-foto';
+  const hover = '.vn a:hover .vn-foto';
+  if (c.image_hover === 'none') css.push(`${hover} img{transform:none!important}`);
+  if (c.image_hover === 'zoom') css.push(`${photo} img{transition:transform ${ms}ms ${ease}!important}${hover} img{transform:scale(1.07)!important}`);
+  if (c.image_hover === 'lift') css.push(`${photo}{transition:transform ${ms}ms ease,box-shadow ${ms}ms ease!important}.vn .vn-cat{overflow:visible}${hover}{transform:translateY(-8px);box-shadow:0 18px 42px rgba(0,0,0,.35)}${hover} img{transform:none!important}`);
+  if (type !== 100) css.push(`.vn{--tz:${type / 100}}`);
+  if (width !== 1200) css.push(`@media(min-width:1041px){.vn{--gw:max(3.4vw,calc((100% - ${width}px)/2))}}`);
+  if (space) css.push(`.vn{--esp:${space}px}@media(max-width:760px){.vn{--esp:${Math.round(space / 3)}px}}`);
+  if (overlay !== 40) css.push(`.vn{--veu:${(overlay / 40).toFixed(3)}}`);
+  if (gap !== 2) css.push(`.vn{--vao:${(gap - 2) * 2}px}`);
+  if (radius) css.push(`${photo}{border-radius:${radius}px}`);
+  return css;
 }
