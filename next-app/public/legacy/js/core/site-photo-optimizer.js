@@ -1,6 +1,7 @@
 // Deixa leves as fotografias enviadas para o site público, antes do envio.
 // Só atua acima destes limites: fotografias já exportadas à medida seguem intactas.
-const MAX_SIDE = 2400;
+const LONG_SIDE = 2400;
+const SHORT_SIDE = 1600; // Fotografias muito altas ou largas não ficam estreitas demais para um ecrã grande.
 const MAX_BYTES = 1024 * 1024;
 
 function hasTransparency(canvas) {
@@ -14,7 +15,10 @@ export async function optimizeSitePhoto(file) {
   let bitmap;
   try {
     bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, Math.max(
+      LONG_SIDE / Math.max(bitmap.width, bitmap.height),
+      SHORT_SIDE / Math.min(bitmap.width, bitmap.height)
+    ));
     if (scale === 1 && file.size <= MAX_BYTES) return file;
 
     const canvas = document.createElement('canvas');
