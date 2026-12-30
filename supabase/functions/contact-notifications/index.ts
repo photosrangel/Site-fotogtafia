@@ -25,6 +25,24 @@ const emailShell = (content: string) => `<!doctype html><html><body style="margi
 <tr><td style="padding:22px 36px;border-top:1px solid #302e2a;color:#777269;font-family:monospace;font-size:10px;letter-spacing:1px;">RANGEL SANTOS — FOTOGRAFIA</td></tr>
 </table></td></tr></table></body></html>`;
 
+// Sem isto, um programa podia chamar a função diretamente, sem passar pelo formulário.
+async function validTurnstile(token: string, ip: string) {
+  const secret = Deno.env.get('TURNSTILE_SECRET_KEY');
+  if (!secret) return true;
+  if (!token) return false;
+  const form = new FormData();
+  form.set('secret', secret); form.set('response', token);
+  if (ip !== 'unknown') form.set('remoteip', ip);
+  try {
+    const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form, signal: AbortSignal.timeout(8000) });
+    return (await response.json()).success === true;
+  } catch (error) {
+    // Cloudflare em baixo: antes receber a mensagem do que perder um contacto. O limite por hora continua.
+    console.error('Verificação humana indisponível:', error);
+    return true;
+  }
+}
+
 async function sendEmail(message: Record<string, unknown>) {
   const key = Deno.env.get('RESEND_API_KEY'), from = Deno.env.get('EMAIL_FROM');
   if (!key || !from) throw new Error('Envio de e-mail não configurado.');
@@ -113,6 +131,7 @@ Deno.serve(async request => {
   if (body.website) return reply({ ok: true });
 
   const ip = request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
+  if (!await validTurnstile(String(body.turnstileToken || ''), ip)) return reply({ ok: false, robot: true }, 400);
   const ipHash = await digest(`${pepper}:contact:${ip}`);
   const db = createClient(url, key);
   const since = new Date(Date.now() - 60 * 60e3).toISOString();

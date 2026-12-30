@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { TURNSTILE_SITE_KEY } from '@/lib/turnstile';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,10 +10,6 @@ function asJavaScriptString(value: string) {
 export function GET() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
   const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '';
-  // Site key do Turnstile: não é segredo (é feita para ficar no código do
-  // navegador), por isso tem um valor padrão aqui. Pode ser sobrescrita por
-  // variável de ambiente na Vercel se a chave mudar, sem precisar redeploy.
-  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAEoCYWIrfz5DDpH5';
 
   if (!url || !publishableKey) {
     return new NextResponse(
@@ -28,7 +25,7 @@ export function GET() {
   }
 
   return new NextResponse(
-    `export const SUPABASE_URL=${asJavaScriptString(url)};\nexport const SUPABASE_ANON_KEY=${asJavaScriptString(publishableKey)};\nexport const TURNSTILE_SITE_KEY=${asJavaScriptString(turnstileSiteKey)};\n`,
+    `export const SUPABASE_URL=${asJavaScriptString(url)};\nexport const SUPABASE_ANON_KEY=${asJavaScriptString(publishableKey)};\nexport const TURNSTILE_SITE_KEY=${asJavaScriptString(TURNSTILE_SITE_KEY)};\n`,
     {
       headers: {
         'content-type': 'application/javascript; charset=utf-8',
