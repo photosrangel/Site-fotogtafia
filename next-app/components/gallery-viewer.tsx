@@ -54,7 +54,8 @@ export function GalleryViewer({photos, galleryTitle}: GalleryViewerProps) {
     const grid = gridRef.current;
     if (!grid) return;
     const items = [...grid.querySelectorAll<HTMLElement>('.public-gallery-photo')];
-    const width = grid.clientWidth;
+    /* Para baixo: arredondar para cima faz a linha não caber e partir-se. */
+    const width = Math.floor(grid.getBoundingClientRect().width);
     const parsedGap = Number.parseFloat(getComputedStyle(grid).gap);
     const gap = Number.isFinite(parsedGap) ? parsedGap : 6;
     if (!width) return;
@@ -77,32 +78,30 @@ export function GalleryViewer({photos, galleryTitle}: GalleryViewerProps) {
       return;
     }
 
-    const targetHeight = Math.max(220, Math.min(350, width * .19));
-    let row: HTMLElement[] = [];
-    let ratioSum = 0;
-    const applyRow = (stretch: boolean) => {
-      if (!row.length) return;
-      const naturalWidth = ratioSum * targetHeight + gap * (row.length - 1);
-      const height = stretch || naturalWidth >= width * .68
-        ? (width - gap * (row.length - 1)) / ratioSum
-        : targetHeight;
-      row.forEach(item => {
-        const ratio = Number(item.dataset.ratio) || 1;
-        const itemWidth = ratio * height;
-        item.style.width = `${itemWidth}px`;
-        item.style.height = `${height}px`;
-        item.style.flexBasis = `${itemWidth}px`;
-      });
-      row = [];
-      ratioSum = 0;
-    };
-
-    items.forEach(item => {
-      ratioSum += Number(item.dataset.ratio) || 1;
-      row.push(item);
-      if (ratioSum * targetHeight + gap * (row.length - 1) >= width) applyRow(true);
-    });
-    applyRow(false);
+    /* Computador: divide as fotografias em linhas cheias, com altura o mais perto possível
+       da desejada (cerca de quatro verticais ou duas horizontais por linha). */
+    const targetHeight = width * .35;
+    const ratios = items.map(item => Number(item.dataset.ratio) || 1);
+    const best = [{ cost: 0, start: 0, height: 0 }];
+    for (let end = 1; end <= items.length; end += 1) {
+      best[end] = { cost: Infinity, start: 0, height: 0 };
+      let ratioSum = 0;
+      for (let start = end - 1; start >= 0; start -= 1) {
+        ratioSum += ratios[start];
+        const height = (width - gap * (end - start - 1)) / ratioSum;
+        const cost = best[start].cost + (end - start) * Math.log(height / targetHeight) ** 2;
+        if (cost < best[end].cost) best[end] = { cost, start, height };
+      }
+    }
+    for (let end = items.length; end > 0; end = best[end].start) {
+      const height = Math.min(best[end].height, targetHeight * 1.4);
+      for (let index = best[end].start; index < end; index += 1) {
+        const itemWidth = ratios[index] * height;
+        items[index].style.width = `${itemWidth}px`;
+        items[index].style.height = `${height}px`;
+        items[index].style.flexBasis = `${itemWidth}px`;
+      }
+    }
   }, []);
 
   const registerImage = useCallback((image: HTMLImageElement) => {
@@ -118,6 +117,8 @@ export function GalleryViewer({photos, galleryTitle}: GalleryViewerProps) {
     const grid = gridRef.current;
     if (!grid) return;
     const resizeAll = () => grid.querySelectorAll<HTMLImageElement>('.public-gallery-photo img').forEach(image => {
+      /* No computador carregam logo, para as linhas não mudarem de lugar durante a leitura. */
+      if (grid.clientWidth > 760) image.loading = 'eager';
       if (image.complete) registerImage(image);
     });
     resizeAll();
@@ -135,7 +136,7 @@ export function GalleryViewer({photos, galleryTitle}: GalleryViewerProps) {
         onClick={() => setActiveIndex(index)}
         aria-label={`Ampliar fotografia ${index + 1} de ${photos.length}`}
       >
-        <SitePhoto sizes="(max-width:760px) 50vw, 16vw" src={photo.image_url} alt={photo.alt_text || `Fotografia da galeria ${galleryTitle}`} loading="lazy" onLoad={event => registerImage(event.currentTarget)} />
+        <SitePhoto sizes="(max-width:760px) 50vw, min(28vw, 530px)" src={photo.image_url} alt={photo.alt_text || `Fotografia da galeria ${galleryTitle}`} loading="lazy" onLoad={event => registerImage(event.currentTarget)} />
       </button>)}
     </div>
 
