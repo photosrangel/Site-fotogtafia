@@ -2,8 +2,16 @@
 // Centralizar essas operações permite trocar Supabase Storage por Cloudinary
 // posteriormente sem reescrever a interface do Admin.
 import { supabase } from './supabase-client.js';
+import { SITE_GALLERY_BUCKET } from './admin-config.js';
+import { optimizeSitePhoto } from './site-photo-optimizer.js';
 
 export async function uploadToBucket(bucket, path, file, options = { upsert: false }) {
+  // Só o site público. As fotografias das clientes (bucket "fotos") nunca são alteradas aqui.
+  if (bucket === SITE_GALLERY_BUCKET && !path.startsWith('site-identity/')) {
+    file = await optimizeSitePhoto(file);
+    // O nome de cada envio é único, por isso o navegador pode guardar a fotografia por um ano.
+    options = { ...options, cacheControl: '31536000' };
+  }
   return supabase.storage.from(bucket).upload(path, file, options);
 }
 
