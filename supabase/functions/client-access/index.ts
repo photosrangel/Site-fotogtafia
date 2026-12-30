@@ -41,6 +41,16 @@ function storagePath(url: string, bucket: string) {
   return null;
 }
 
+// Endereços temporários (1 hora) para as fotos devolvidas pelo banco. Devolve null se falhar.
+async function signPhotos(db: any, photos: Array<{ id: string; url?: string }>) {
+  if (!photos.length) return [];
+  const paths = photos.map(photo => storagePath(photo.url || '', 'fotos'));
+  if (paths.some(path => !path)) return null;
+  const { data: signed, error } = await db.storage.from('fotos').createSignedUrls(paths as string[], 3600);
+  if (error || !signed || signed.length !== photos.length) return null;
+  return photos.map((photo, index) => ({ ...photo, url: signed[index]?.signedUrl }));
+}
+
 function premiumEmail(name: string | null, sessions: Array<{ titulo: string; slug: string; url: string }>) {
   const cards = sessions.map(session => `<div style="margin:18px 0;padding:22px;border:1px solid #39352f;border-radius:14px;background:#151513"><div style="color:#a89b84;font-size:11px;letter-spacing:1.6px;text-transform:uppercase">Galeria privada</div><h2 style="margin:8px 0 14px;color:#f4f0e8;font-family:Georgia,serif;font-weight:400">${escapeHtml(session.titulo)}</h2><p style="margin:0 0 18px;color:#d8d1c5">Seu login: <strong style="color:#fff">${escapeHtml(session.slug)}</strong></p><a href="${escapeHtml(session.url)}" style="display:inline-block;padding:13px 22px;border-radius:999px;background:#f4f0e8;color:#111;text-decoration:none;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase">Criar nova senha</a></div>`).join('');
   return `<!doctype html><html><body style="margin:0;background:#0b0b0a;color:#f4f0e8;font-family:Arial,sans-serif"><div style="max-width:620px;margin:auto;padding:42px 22px"><div style="font-family:Georgia,serif;font-size:24px">Rangel Santos <span style="color:#a89b84;font-size:15px">Fotografia</span></div><div style="height:1px;background:#34312c;margin:22px 0 32px"></div><p style="color:#a89b84;font-size:11px;letter-spacing:2px;text-transform:uppercase">Recuperação de acesso</p><h1 style="font-family:Georgia,serif;font-size:38px;font-weight:400;margin:10px 0 18px">Olá${name ? `, ${escapeHtml(name)}` : ''}.</h1><p style="color:#d8d1c5;line-height:1.7">Recebemos um pedido para recuperar o acesso à sua galeria. Consulte o seu login e escolha uma nova senha.</p>${cards}<p style="color:#8f8779;font-size:13px;line-height:1.6">Cada link é válido por 30 minutos e pode ser usado uma única vez. Se não fez este pedido, ignore esta mensagem.</p><div style="height:1px;background:#34312c;margin:32px 0 20px"></div><p style="color:#756e63;font-size:12px">Rangel Santos Fotografia · As suas memórias, preservadas com cuidado.</p></div></body></html>`;
@@ -83,6 +93,17 @@ Deno.serve(async req => {
     const { data: existingReview } = await db.from('session_reviews').select('id').eq('session_id', String(access?.id || '')).maybeSingle();
     const { data: settings } = await db.from('site_settings').select('google_review_url').limit(1).maybeSingle();
     return reply({ ok: true, show_review: !existingReview?.id, google_review_url: settings?.google_review_url || '' });
+  }
+
+  // A galeria ficou aberta mais de 1 hora: confirma o acesso outra vez e renova os endereços.
+  if (action === 'refresh') {
+    if (!slug || !codigo) return reply({ erro: 'Acesso inválido.' }, 401);
+    const { data: access, error: accessError } = await db.rpc('client_access_login_internal', { p_slug: slug, p_codigo: codigo, p_ip_hash: ipHash, p_pair_hash: pairHash });
+    if (accessError) return reply({ erro: 'Não foi possível verificar o acesso agora.' }, 500);
+    if (access?.erro) return reply(access, access.rate_limited ? 429 : 401);
+    const fotos = await signPhotos(db, access?.fotos || []);
+    if (!fotos) return reply({ erro: 'Não foi possível carregar as fotografias agora.' }, 500);
+    return reply({ fotos: fotos.map(foto => ({ id: foto.id, url: foto.url })) });
   }
 
   if (action === 'review') {
@@ -170,14 +191,8 @@ Deno.serve(async req => {
   if (sessionMeta) Object.assign(data, sessionMeta);
   const { data: publicSettings } = await db.from('site_settings').select('google_review_url').limit(1).maybeSingle();
   data.google_review_url = publicSettings?.google_review_url || '';
-  const photos = Array.isArray(data?.fotos) ? data.fotos : [];
-  if (photos.length) {
-    const paths = photos.map((photo: { url?: string }) => storagePath(photo.url || '', 'fotos'));
-    if (paths.some((path: string | null) => !path)) return reply({ erro: 'Não foi possível carregar as fotografias agora.' }, 500);
-    const { data: signed, error: signError } = await db.storage.from('fotos').createSignedUrls(paths as string[], 3600);
-    if (signError || !signed || signed.length !== photos.length) return reply({ erro: 'Não foi possível carregar as fotografias agora.' }, 500);
-    data.fotos = photos.map((photo: Record<string, unknown>, index: number) => ({ ...photo, url: signed[index]?.signedUrl }));
-  }
+  data.fotos = await signPhotos(db, Array.isArray(data?.fotos) ? data.fotos : []);
+  if (!data.fotos) return reply({ erro: 'Não foi possível carregar as fotografias agora.' }, 500);
   const accessDetail = ['fotos_disponiveis', 'entregue'].includes(String(data?.status))
     ? 'A cliente entrou e visualizou as fotografias finais.'
     : ['aguardando_selecao'].includes(String(data?.status))

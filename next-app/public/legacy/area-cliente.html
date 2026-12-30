@@ -1631,7 +1631,7 @@ function mostrarGaleria() {
           <div class="frame final-photo-open" data-final-index="${i}" role="button" tabindex="0" aria-label="Ampliar foto final ${i + 1}" style="animation-delay:${Math.min(i * 55, 440)}ms;">
             <img src="${f.url}" alt="Foto final ${i + 1}">
             <div class="frame-caption" style="transform:translateY(0); justify-content:center;">
-              <button class="btn btn-accent" data-final-download style="padding:8px 16px;" onclick="baixarFoto('${f.url}', 'foto-${i + 1}.jpg', this)">Baixar</button>
+              <button class="btn btn-accent" data-final-download style="padding:8px 16px;" onclick="baixarFoto(${i}, 'foto-${i + 1}.jpg', this)">Baixar</button>
             </div>
           </div>
         `).join('')}
@@ -1765,10 +1765,41 @@ function alternarSelecao(el) {
   if (contador) contador.textContent = `${selecaoAtual.size} foto(s) selecionada(s)`;
 }
 
+// Os endereços das fotos duram 1 hora. Se a galeria ficou aberta mais tempo,
+// renova-os e tenta outra vez, para nunca guardar uma resposta de erro como foto.
+async function obterFoto(foto) {
+  document.getElementById('baixar-tudo-msg')?.replaceChildren();
+  let resposta = await fetch(foto.url);
+  if (!resposta.ok) {
+    const renovacao = await fetch(`${SUPABASE_URL}/functions/v1/client-access`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'refresh', ...credenciaisDownload })
+    });
+    const dados = await renovacao.json().catch(() => ({}));
+    if (dados.expirada) throw new Error('O prazo desta galeria terminou. Fale com o fotógrafo.');
+    const novos = new Map((dados.fotos || []).map(f => [f.id, f.url]));
+    ensaioAtual.fotos.forEach(f => { f.url = novos.get(f.id) || f.url; });
+    resposta = await fetch(foto.url);
+  }
+  if (!resposta.ok) throw new Error('Não foi possível baixar. Atualize a página e entre de novo.');
+  return resposta.blob();
+}
+
+function mostrarErroDownload(erro) {
+  const msgEl = document.getElementById('baixar-tudo-msg');
+  if (!msgEl) return;
+  // Falhas de rede trazem um texto técnico do navegador; as nossas já vêm prontas.
+  msgEl.textContent = erro instanceof TypeError
+    ? 'Não foi possível baixar. Verifique a ligação à internet e tente de novo.'
+    : erro.message;
+  msgEl.className = 'msg erro';
+  msgEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
 // Baixa todas as fotos de uma vez, compactadas num único arquivo .zip
 window.baixarTudo = async function (fotos, botaoEl) {
   const textoOriginal = botaoEl.textContent;
-  const msgEl = document.getElementById('baixar-tudo-msg');
   botaoEl.disabled = true;
 
   try {
@@ -1776,9 +1807,7 @@ window.baixarTudo = async function (fotos, botaoEl) {
 
     for (let i = 0; i < fotos.length; i++) {
       botaoEl.textContent = `Preparando... (${i + 1}/${fotos.length})`;
-      const resposta = await fetch(fotos[i].url);
-      const blob = await resposta.blob();
-      zip.file(`foto-${i + 1}.jpg`, blob);
+      zip.file(`foto-${i + 1}.jpg`, await obterFoto(fotos[i]));
     }
 
     botaoEl.textContent = 'Compactando...';
@@ -1796,10 +1825,7 @@ window.baixarTudo = async function (fotos, botaoEl) {
 
     botaoEl.textContent = textoOriginal;
   } catch (erro) {
-    if (msgEl) {
-      msgEl.textContent = 'Não foi possível compactar. Tente baixar as fotos uma a uma.';
-      msgEl.className = 'msg erro';
-    }
+    mostrarErroDownload(erro);
     botaoEl.textContent = textoOriginal;
   }
   botaoEl.disabled = false;
@@ -1807,13 +1833,11 @@ window.baixarTudo = async function (fotos, botaoEl) {
 
 // Força o download de verdade (abre "Salvar como" no dispositivo),
 // em vez de só abrir a imagem numa aba do navegador.
-window.baixarFoto = async function (url, nomeArquivo, botaoEl) {
+window.baixarFoto = async function (indice, nomeArquivo, botaoEl) {
   const textoOriginal = botaoEl.textContent;
   botaoEl.textContent = 'Baixando...';
   try {
-    const resposta = await fetch(url);
-    const blob = await resposta.blob();
-    const urlTemporaria = URL.createObjectURL(blob);
+    const urlTemporaria = URL.createObjectURL(await obterFoto(ensaioAtual.fotos[indice]));
     const link = document.createElement('a');
     link.href = urlTemporaria;
     link.download = nomeArquivo;
@@ -1823,9 +1847,7 @@ window.baixarFoto = async function (url, nomeArquivo, botaoEl) {
     URL.revokeObjectURL(urlTemporaria);
     registrarDownloadCliente('photo', nomeArquivo, 1);
   } catch (erro) {
-    // Se por algum motivo não conseguir baixar direto, abre a foto
-    // numa aba nova como alternativa (a pessoa pode salvar por lá).
-    window.open(url, '_blank');
+    mostrarErroDownload(erro);
   }
   botaoEl.textContent = textoOriginal;
 };
