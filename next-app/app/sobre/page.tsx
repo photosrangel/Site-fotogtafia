@@ -28,7 +28,7 @@ export default async function AboutPage(){
   const [firstName,...lastNames]=(settings.site_name||'Rangel Santos').split(/\s+[—–|-]\s+/)[0].trim().split(/\s+/);
   const instagram=instagramContact(settings.instagram_url),whatsapp=whatsappContact(settings.whatsapp),email=settings.email||'rangelsantos1812@gmail.com';
   const at=(index:number)=>({'--i':index}) as CSSProperties;
-  return <Shell active="/sobre" siteName={settings.site_name} invite={false}><main className="vn-sobre">
+  return <Shell dark="both" active="/sobre" siteName={settings.site_name} invite={false}><main className="vn-sobre">
     <header className="vn-eu vn-abre vn-w">
       <div className="f"><img src={portrait} alt={c.portrait_alt||'Retrato de Rangel Santos, fotógrafo'} fetchPriority="high" style={focus}/></div>
       <div className="nome"><p className="vn-rv">{c.eyebrow||defaults.eyebrow}</p><h1 className="vn-ti" aria-label={[firstName,...lastNames].join(' ')}><span className="li"><span>{firstName} </span></span>{lastNames.length?<span className="li" style={at(1)}><span><em>{lastNames.join(' ')}</em></span></span>:null}</h1>

@@ -18,5 +18,5 @@ export default async function ClientAreaPage() {
   const own = typeof design.client_access_image === 'string' && design.client_access_image.trim();
   const photos = galleries.flatMap(gallery => gallery.photos.map(photo => photo.image_url));
   const photo = own ? undefined : photos.find(url => url.endsWith(PHOTO)) || galleries[0]?.cover_url || photos[0];
-  return <Shell active="/area-cliente" siteName={settings.site_name} invite={false}><NativeClientArea photo={photo}/></Shell>;
+  return <Shell dark="both" active="/area-cliente" siteName={settings.site_name} invite={false}><NativeClientArea photo={photo}/></Shell>;
 }

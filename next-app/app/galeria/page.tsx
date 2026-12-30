@@ -13,7 +13,7 @@ export const revalidate = 30;
 export default async function GalleryPage() {
   const [{ settings }, { trails, categories, galleries }] = await Promise.all([getNativePageData('galeria'), getPublicGalleryData()]);
   const categoryPhotos = homeCategories(categories, galleries).map(({ slug, photo, focus }) => ({ slug, photo, focus }));
-  return <Shell active="/galeria" siteName={settings.site_name}>
+  return <Shell dark="foot" active="/galeria" siteName={settings.site_name}>
     <main className="vn-gal">
       <header className="vn-gal-capa vn-abre">
         <div className="bloco"><div className="nome"><p id="gallery-eyebrow">Nossa</p><h1 className="vn-ti"><span className="li"><span id="gallery-title">Galeria</span></span></h1></div></div>
