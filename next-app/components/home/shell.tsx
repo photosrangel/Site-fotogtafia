@@ -8,14 +8,14 @@ import { Nav } from '@/components/home/nav';
 const START = "(function(d){d.classList.add('vn-js');setTimeout(function(){if(!d.dataset.vnOk)d.classList.remove('vn-js')},5000)})(document.documentElement)";
 
 /* Moldura comum das páginas com o visual novo: menu, animações e rodapé. */
-export function Shell({ active, siteName, css, className = '', children }: { active: string; siteName?: string | null; css?: string; className?: string; children: ReactNode }) {
-  return <div className={`native-page vn ${className}`.trim()}>
+export function Shell({ active, siteName, css, invite, children }: { active: string; siteName?: string | null; css?: string; invite?: boolean; children: ReactNode }) {
+  return <div className="native-page vn">
     <script dangerouslySetInnerHTML={{ __html: START }}/>
     {css ? <style dangerouslySetInnerHTML={{ __html: css }}/> : null}
     <meta name="darkreader-lock"/>
     <Effects/>
     <Nav active={active} siteName={siteName}/>
     {children}
-    <Footer/>
+    <Footer invite={invite}/>
   </div>;
 }

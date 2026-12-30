@@ -1,13 +1,15 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
-import { PublicNav } from '@/components/public-nav';
-import { PublicFooter } from '@/components/public-footer';
+import '../paginas.css';
+import { Shell } from '@/components/home/shell';
 
 export const metadata: Metadata = { title: 'Política de Privacidade', description: 'Como Rangel Santos Fotografia trata e protege dados pessoais.', alternates: { canonical: '/privacidade' } };
 
+export const viewport: Viewport = { colorScheme: 'only light' };
+
 export default function PrivacyPage() {
-  return <div className="native-page"><PublicNav active="" siteName="Rangel Santos Fotografia" />
-    <main className="legal-page"><p className="section-eyebrow">RGPD · Privacidade</p><h1>Política de Privacidade</h1><p><strong>Última atualização:</strong> 5 de setembro de 2026.</p>
+  return <Shell active="" invite={false}>
+    <main className="vn-legal vn-w"><header><p>RGPD · Privacidade</p><h1>Política de Privacidade</h1><p><strong>Última atualização:</strong> 5 de setembro de 2026.</p></header><div className="texto">
       <p>Esta política explica como os dados pessoais são tratados quando visita o site, envia uma mensagem, contrata um serviço fotográfico ou utiliza uma galeria privada.</p>
       <h2>1. Responsável pelo tratamento</h2><p>Rangel Santos Fotografia, com atividade em Vale de Cambra, Aveiro, Portugal. Para assuntos de privacidade, utilize <a href="mailto:rangelsantos1812@gmail.com">rangelsantos1812@gmail.com</a>.</p>
       <h2>2. Dados que podemos tratar</h2><ul><li>Nome, e-mail, telefone e conteúdo das mensagens enviadas.</li><li>Informações necessárias à marcação e execução do serviço.</li><li>Fotografias produzidas no âmbito do serviço contratado.</li><li>Login, senha da galeria, escolhas de fotografias e estado de entrega.</li><li>Registros técnicos de segurança, como tentativas de acesso e identificadores de rede transformados em código não reversível.</li><li>Estatísticas anónimas de visitas, somente quando autorizadas.</li></ul>
@@ -19,5 +21,5 @@ export default function PrivacyPage() {
       <h2>8. Seus direitos</h2><p>Pode solicitar acesso, retificação, apagamento, limitação, oposição ou portabilidade, quando aplicável. Também pode retirar o consentimento através de <a href="#definicoes-privacidade">“Definições de privacidade”</a> e reclamar à Comissão Nacional de Proteção de Dados.</p>
       <h2>9. Segurança e alterações</h2><p>São utilizadas medidas técnicas e organizacionais adequadas, mas nenhum sistema oferece risco zero. Esta política poderá ser atualizada; a data acima identifica a versão vigente.</p>
       <p><Link href="/">Voltar ao site</Link> · <Link href="/termos">Consultar os Termos de Uso</Link></p>
-    </main><PublicFooter footerText="Rangel Santos Fotografia" /></div>;
+    </div></main></Shell>;
 }

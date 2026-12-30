@@ -3,14 +3,15 @@ import { getNativePageData } from '@/lib/site-content';
 import { currentYear } from '@/lib/current-year';
 import { instagramContact, whatsappContact } from '@/lib/contacts';
 
-export async function Footer() {
+/* invite: a frase final com os botões; sai nas páginas onde repetiria o que já lá está. */
+export async function Footer({ invite = true }: { invite?: boolean }) {
   const { settings } = await getNativePageData('contato');
   const whatsapp = whatsappContact(settings.whatsapp).url;
   return <footer className="vn-rodape">
-    <div className="vn-fecho vn-w">
+    {invite ? <div className="vn-fecho vn-w">
       <h2 className="vn-ti vn-h2"><span className="li"><span>Vamos criar algo</span></span><span className="li" style={{ '--i': 1 } as React.CSSProperties}><span>que devolve <em>confiança.</em></span></span></h2>
       <div className="vn-acs"><Link className="vn-bt ch" href="/contato">Agendar sessão <s aria-hidden="true">→</s></Link><a className="vn-bt" href={whatsapp} target="_blank" rel="noopener">WhatsApp</a></div>
-    </div>
+    </div> : null}
     <div className="vn-rod vn-w">
       <div><Link href="/">Início</Link><Link href="/galeria">Galeria</Link><Link href="/sobre">Sobre</Link><Link href="/contato">Contato</Link></div>
       <div><a href={instagramContact(settings.instagram_url).url} target="_blank" rel="noopener">Instagram</a><a href={whatsapp} target="_blank" rel="noopener">WhatsApp</a><Link href="/area-cliente">Área do Cliente</Link></div>

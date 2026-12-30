@@ -1,13 +1,15 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
-import { PublicNav } from '@/components/public-nav';
-import { PublicFooter } from '@/components/public-footer';
+import '../paginas.css';
+import { Shell } from '@/components/home/shell';
 
 export const metadata: Metadata = { title: 'Termos de Uso', description: 'Termos de utilização do site e da área privada.', alternates: { canonical: '/termos' } };
 
+export const viewport: Viewport = { colorScheme: 'only light' };
+
 export default function TermsPage() {
-  return <div className="native-page"><PublicNav active="" siteName="Rangel Santos Fotografia" />
-    <main className="legal-page"><p className="section-eyebrow">Informação legal</p><h1>Termos de Uso</h1><p><strong>Última atualização:</strong> 5 de setembro de 2026.</p>
+  return <Shell active="" invite={false}>
+    <main className="vn-legal vn-w"><header><p>Informação legal</p><h1>Termos de Uso</h1><p><strong>Última atualização:</strong> 5 de setembro de 2026.</p></header><div className="texto">
       <p>Ao navegar neste site ou utilizar uma galeria privada, o visitante concorda em respeitar estes termos. As condições específicas de cada sessão permanecem definidas no respetivo orçamento ou contrato.</p>
       <h2>1. Conteúdo do site</h2><p>Textos, fotografias, identidade visual e demais conteúdos pertencem a Rangel Santos Fotografia ou são utilizados com autorização. Não é permitido copiar, alterar, redistribuir, vender ou utilizar esse conteúdo sem autorização prévia.</p>
       <h2>2. Informações e disponibilidade</h2><p>O site apresenta portfólio e informações gerais. Conteúdos, disponibilidade, valores e prazos poderão ser atualizados. Uma contratação somente fica confirmada conforme as condições acordadas diretamente com o fotógrafo.</p>
@@ -19,5 +21,5 @@ export default function TermsPage() {
       <h2>8. Privacidade</h2><p>O tratamento de dados está explicado na <Link href="/privacidade">Política de Privacidade</Link>. O visitante pode rever escolhas opcionais através de <a href="#definicoes-privacidade">“Definições de privacidade”</a>.</p>
       <h2>9. Contacto</h2><p>Dúvidas podem ser enviadas para <a href="mailto:rangelsantos1812@gmail.com">rangelsantos1812@gmail.com</a>.</p>
       <p><Link href="/">Voltar ao site</Link> · <Link href="/privacidade">Consultar a Política de Privacidade</Link></p>
-    </main><PublicFooter footerText="Rangel Santos Fotografia" /></div>;
+    </div></main></Shell>;
 }

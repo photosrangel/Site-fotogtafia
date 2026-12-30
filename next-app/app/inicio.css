@@ -108,7 +108,7 @@ background:var(--claro);color:var(--tinta);font:400 calc(17*var(--u))/1.55 var(-
 .vn-seis :is(.vn-col .vn-ob,.vn-ob:last-child) .vn-cor{flex:1}.vn-seis :is(.vn-col .vn-ob,.vn-ob:last-child) .cl{position:absolute;inset:0;height:auto;aspect-ratio:auto}
 }
 .vn-cor{display:block;position:relative;overflow:hidden;transition:transform .35s var(--e)}.vn-ob:active .vn-cor{transform:scale(.975)}
-.vn-ob .cl{display:block;overflow:hidden;aspect-ratio:4/5}.vn-ob img{width:100%;height:100%;object-fit:cover;transition:transform 1.4s var(--e)}
+.vn-ob .cl{background:#cfcbc1;display:block;overflow:hidden;aspect-ratio:4/5}.vn-ob img{width:100%;height:100%;object-fit:cover;transition:transform 1.4s var(--e)}
 .vn-js .vn-ob .cl{clip-path:polygon(0 0,0 0,-40% 100%,-40% 100%);transition:clip-path 1.5s var(--e)}.vn-js .vn-ob .in .cl{clip-path:polygon(0 0,140% 0,100% 100%,-40% 100%)}.vn-js .vn-ob img{transform:scale(1.12)}.vn-js .vn-ob .in img{transform:none}.vn-ob:hover img,.vn-js .vn-ob:hover .in img{transform:scale(1.035)}
 .vn-ob .leg{display:grid;gap:4px;padding-top:calc(12*var(--u))}.leg b{font:400 calc(20*var(--u))/1.15 var(--d);letter-spacing:-.02em}.vn-ob small{font:400 calc(13*var(--u))/1.2 var(--m);opacity:.72}
 
