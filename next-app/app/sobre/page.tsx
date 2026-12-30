@@ -33,19 +33,16 @@ export default async function AboutPage(){
       <div className="f"><img src={portrait} alt={c.portrait_alt||'Retrato de Rangel Santos, fotógrafo'} fetchPriority="high" style={focus}/></div>
       <div className="nome"><p className="vn-rv">{c.eyebrow||defaults.eyebrow}</p><h1 className="vn-ti" aria-label={[firstName,...lastNames].join(' ')}><span className="li"><span>{firstName} </span></span>{lastNames.length?<span className="li" style={at(1)}><span><em>{lastNames.join(' ')}</em></span></span>:null}</h1>
         <p className="lead vn-rv" style={at(2)}>{lead}</p>
-        <Link href={c.cta_url||'/contato'} className="vn-bt vn-rv" style={at(3)}>{c.cta_text||'Vamos conversar'} <s aria-hidden="true">→</s></Link></div>
+        <div className="acs vn-rv" style={at(3)}><Link href={c.cta_url||'/contato'} className="vn-bt ch">{c.cta_text||'Vamos conversar'} <s aria-hidden="true">→</s></Link><Link href="/galeria" className="vn-bt">Ver a galeria</Link></div></div>
+      <div className="frase"><h2 className="vn-ti"><span className="li"><span>Fotografar é criar</span></span><span className="li" style={at(1)}><span>espaço para você</span></span><span className="li" style={at(2)}><span><em>se reconhecer.</em></span></span></h2>
+        {others.map((text,index)=><p key={index} className="vn-rv" style={at(index+2)}>{text}</p>)}</div>
+      <div className="base">
       <dl>{specs.map((spec:{label:string;value:string},index:number)=><div key={index} className="vn-rv" style={at(index)}><dt>{spec.label}</dt><dd>{spec.value}</dd></div>)}</dl>
       <div className="redes">
         <a className="vn-redondo vn-toque" href={instagram.url} target="_blank" rel="noopener" aria-label={`Instagram ${instagram.label}`}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.700"/><path d="M16.600 7.400h.01"/></svg></a>
         <a className="vn-redondo vn-toque" href={whatsapp.url} target="_blank" rel="noopener" aria-label={`WhatsApp ${whatsapp.label}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 3.500h3l1.500 4-2 1.600a12 12 0 0 0 5.900 5.900l1.600-2 4 1.500v3a2 2 0 0 1-2.200 2A17 17 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"/></svg></a>
         <a className="vn-redondo vn-toque" href={`mailto:${email}`} target="_blank" rel="noopener" aria-label={`E-mail ${email}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12.500H3zM3.500 6.500l8.500 6.500 8.500-6.500"/></svg></a>
-      </div>
+      </div></div>
     </header>
-    <section className="vn-eu-texto">
-      <div className="f vn-cor"><div className="cl"><img src="/legacy/images/retrato-01.jpg" alt="Rangel Santos sentado no estúdio, ao lado de um candeeiro aceso" loading="lazy"/></div></div>
-      <div className="t"><h2 className="vn-ti"><span className="li"><span>Fotografar é criar</span></span><span className="li" style={at(1)}><span>espaço para você</span></span><span className="li" style={at(2)}><span><em>se reconhecer.</em></span></span></h2>
-        {others.map((text,index)=><p key={index} className="vn-rv" style={at(index)}>{text}</p>)}
-        <Link href="/galeria" className="vn-bt vn-rv">Ver a galeria <s aria-hidden="true">→</s></Link></div>
-    </section>
   </main></Shell>;
 }
