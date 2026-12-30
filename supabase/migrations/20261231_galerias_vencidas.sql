@@ -9,7 +9,7 @@ create or replace function public.client_access_login_internal(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path = pg_catalog, public
+set search_path = ''
 as $$
 declare
   e public.ensaios%rowtype;
