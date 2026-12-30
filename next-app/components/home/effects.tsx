@@ -81,7 +81,7 @@ export function Effects() {
 
     // Anel de luz no ponto do toque.
     root.addEventListener('pointerdown', event => {
-      const target = (event.target as Element).closest<HTMLElement>('.vn-bt,.vn-toque');
+      const target = (event.target as Element).closest<HTMLElement>('.vn-bt,.vn-toque,.btn');
       if (!target || calm()) return;
       const box = target.getBoundingClientRect(), ring = document.createElement('span');
       ring.className = 'vn-onda';
@@ -95,15 +95,17 @@ export function Effects() {
     let leaving = false;
     window.addEventListener('click', event => {
       const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href]');
-      if (!link || !root.contains(link) || calm() || html.dataset.designPreviewActive === '1' || window !== window.top) return;
+      const reload = html.dataset.vnRecarregar === '1';
+      if (!link || !root.contains(link) || (calm() && !reload) || html.dataset.designPreviewActive === '1' || window !== window.top) return;
       if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target === '_blank') return;
       if (link.origin !== location.origin || link.pathname === location.pathname) return;
       event.preventDefault();
       if (leaving) return;
       leaving = true;
       const href = link.pathname + link.search + link.hash;
-      router.prefetch(href);
-      wipe(() => router.push(href));
+      if (!reload) router.prefetch(href);
+      const go = () => { if (reload) location.assign(href); else router.push(href); };
+      if (calm()) go(); else wipe(go);
       setTimeout(() => { leaving = false; }, 5000);
     }, { capture: true, ...on });
 

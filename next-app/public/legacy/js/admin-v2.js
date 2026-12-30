@@ -7036,10 +7036,10 @@ function applyDesignPreview() {
 
   const clientColumns =
     clientPhotoSize === 'compact'
-      ? 'repeat(auto-fill,minmax(180px,1fr))'
+      ? 'repeat(auto-fill,minmax(max(180px,13vw),1fr))'
       : clientPhotoSize === 'medium'
-        ? 'repeat(auto-fill,minmax(230px,1fr))'
-        : 'repeat(auto-fill,minmax(290px,1fr))';
+        ? 'repeat(auto-fill,minmax(max(230px,17vw),1fr))'
+        : 'repeat(auto-fill,minmax(max(290px,22vw),1fr))';
 
   const clientTypographyRule =
     clientTypography === 'editorial'

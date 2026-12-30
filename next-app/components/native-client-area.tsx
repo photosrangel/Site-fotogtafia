@@ -1,16 +1,17 @@
 'use client';
 
 import {useEffect, useLayoutEffect, useState} from 'react';
+import {photoSrcSet} from '@/lib/site-photo';
 
 type LegacyPayload = {
   markup: string;
-  styles: string;
   moduleCode: string;
 };
 
 const CLIENT_COVER_CACHE = 'photosrangel:client-cover:v1';
 
-export function NativeClientArea() {
+/* photo: fotografia da entrada, usada enquanto não houver uma escolhida no Admin. */
+export function NativeClientArea({ photo }: { photo?: string }) {
   const [payload, setPayload] = useState<LegacyPayload | null>(null);
   const [loadError, setLoadError] = useState(false);
 
@@ -25,11 +26,18 @@ export function NativeClientArea() {
         if (cancelled) return;
         const documentSource = new DOMParser().parseFromString(source, 'text/html');
         const moduleScript = documentSource.querySelector<HTMLScriptElement>('body script[type="module"]');
-        const styles = [...documentSource.querySelectorAll('head style')].map(style => style.textContent || '').join('\n');
         documentSource.querySelectorAll('body script').forEach(script => script.remove());
+        if (photo) {
+          const image = documentSource.createElement('img');
+          image.className = 'client-access-photo';
+          image.alt = '';
+          image.src = photo;
+          const srcSet = photoSrcSet(photo);
+          if (srcSet) { image.srcset = srcSet; image.sizes = '(max-width: 900px) and (orientation: portrait), (max-width: 600px) 100vw, 52vw'; }
+          documentSource.querySelector('.client-access-visual')?.prepend(image);
+        }
         setPayload({
           markup: documentSource.body.innerHTML,
-          styles,
           moduleCode: (moduleScript?.textContent || '').replace("from './js/supabase-config.js'", "from '/legacy/js/supabase-config.js'")
         });
       })
@@ -38,11 +46,15 @@ export function NativeClientArea() {
         if (!cancelled) setLoadError(true);
       });
     return () => { cancelled = true; };
-  }, []);
+  }, [photo]);
 
   useLayoutEffect(() => {
     if (!payload) return;
     document.body.classList.add('client-area-premium');
+    // Sair daqui recarrega a página: assim nada da sessão da cliente fica na memória do site.
+    document.documentElement.dataset.vnRecarregar = '1';
+    const photoElement = document.querySelector<HTMLImageElement>('.client-access-photo');
+    if (photoElement) photoElement.onerror = () => { photoElement.onerror = null; photoElement.removeAttribute('srcset'); };
     try {
       const cached = JSON.parse(localStorage.getItem(CLIENT_COVER_CACHE) || '{}');
       const visual = document.querySelector<HTMLElement>('.client-access-visual');
@@ -58,7 +70,7 @@ export function NativeClientArea() {
     } catch {
       // O desenho publicado será aplicado logo abaixo pelo carregador normal.
     }
-    return () => document.body.classList.remove('client-area-premium');
+    return () => { document.body.classList.remove('client-area-premium'); delete document.documentElement.dataset.vnRecarregar; };
   }, [payload]);
 
   useEffect(() => {
@@ -74,19 +86,22 @@ export function NativeClientArea() {
     sharedScript.dataset.nativeClientArea = 'shared';
     document.body.appendChild(sharedScript);
 
+    // Ao entrar e ao confirmar a seleção, a nova tela começa pelo topo.
+    const content = document.getElementById('conteudo-galeria');
+    const screenChange = new MutationObserver(() => { if (content?.childElementCount) window.scrollTo({ top: 0, behavior: 'instant' }); });
+    if (content) screenChange.observe(content, { childList: true });
+
     return () => {
+      screenChange.disconnect();
       moduleScript.remove();
       sharedScript.remove();
     };
   }, [payload]);
 
   if (loadError) {
-    return <main className="cliente-wrap"><p className="msg erro">Não foi possível carregar a Área do Cliente. Atualize a página e tente novamente.</p></main>;
+    return <main className="cli"><div className="cliente-wrap client-gallery-wrap"><p className="msg erro">Não foi possível carregar a Área do Cliente. Atualize a página e tente novamente.</p></div></main>;
   }
-  if (!payload) return <main className="cliente-wrap" aria-busy="true" />;
+  if (!payload) return <main className="cli" aria-busy="true" />;
 
-  return <>
-    <style dangerouslySetInnerHTML={{__html: payload.styles}} />
-    <div className="native-client-area-root" dangerouslySetInnerHTML={{__html: payload.markup}} />
-  </>;
+  return <main className="cli native-client-area-root" dangerouslySetInnerHTML={{__html: payload.markup}} />;
 }

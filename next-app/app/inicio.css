@@ -15,7 +15,7 @@ background:var(--claro);color:var(--tinta);font:400 calc(17*var(--u))/1.55 var(-
 
 /* Menu */
 .vn-nav{position:fixed;inset:0 0 auto;z-index:100;display:flex;align-items:center;gap:34px;padding:var(--nav-y,16px) var(--g);background:var(--claro);color:var(--tinta);transition:transform .45s var(--e),background .3s,color .3s}
-.vn-nav.topo{background:transparent}.vn-nav.some{transform:translateY(-105%)}
+.vn-nav.topo{background:transparent}.vn:not(:has(.vn-capa)) .vn-nav.topo{background:var(--claro)}.vn-nav.some{transform:translateY(-105%)}
 .vn-logo{display:flex;align-items:center;gap:14px;margin-right:auto;min-height:calc(44*var(--u));font:500 calc(20*var(--u))/1 var(--d);letter-spacing:-.02em}
 .vn-logo i{width:calc(52*var(--u));aspect-ratio:404/314;background:currentColor;-webkit-mask:url(/images/logo-rs.png) center/contain no-repeat;mask:url(/images/logo-rs.png) center/contain no-repeat;transition:transform .6s var(--e)}
 .vn-logo:hover i{transform:skewX(-8deg) scale(1.06)}
