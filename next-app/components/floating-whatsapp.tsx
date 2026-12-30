@@ -3,8 +3,10 @@
 import { usePathname } from 'next/navigation';
 import type { PublishedDesignConfig } from '@/lib/published-design';
 
+// No Vercel, a página inicial é gerada com o caminho /index. Sem ele, o botão falta no HTML
+// recebido e o navegador tem de refazer a página inteira.
 const pageName = (pathname: string) => {
-  if (pathname === '/' || pathname === '/inicio') return 'inicio';
+  if (pathname === '/' || pathname === '/index' || pathname === '/inicio') return 'inicio';
   if (pathname.startsWith('/galeria')) return 'galeria';
   if (pathname.startsWith('/sobre')) return 'sobre';
   if (pathname.startsWith('/contato')) return 'contato';
