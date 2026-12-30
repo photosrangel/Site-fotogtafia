@@ -667,6 +667,10 @@ async function startAdminRealtime() {
     refreshCompletedSelectionsCount()
   ]);
 
+  // Ao entrar, a sessão pode ser verificada duas vezes ao mesmo tempo: só a primeira
+  // liga o canal. Quem saiu entretanto também não o liga.
+  if (adminRealtimeChannel || $('app').hidden) return;
+
   adminRealtimeChannel = createAdminRealtimeChannel({
     onMessageChange: payload => {
       handleRealtimeMessage(payload)

@@ -8,11 +8,11 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "verificar": "node scripts/verificar.mjs",
-    "test": "node --test --test-reporter=spec --test-timeout=30000 tests/percurso-cliente.test.mjs"
+    "test": "node --test --test-reporter=spec --test-timeout=30000 --test-concurrency=2 tests/admin.test.mjs tests/percurso-cliente.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.7.0",
-    "@supabase/supabase-js": "^2.57.0",
+    "@supabase/supabase-js": "2.121.0",
     "@vercel/analytics": "^2.0.1",
     "next": "^16.5.3",
     "react": "^19.2.0",
