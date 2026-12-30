@@ -43,3 +43,21 @@ const cached = unstable_cache(async (url: string) => {
 
 /* Sem medida, assume 4:5; o navegador corrige quando a fotografia carrega. */
 export const photoRatio = (url: string) => cached(url).catch(() => .8);
+
+/* As beiras de cima da fotografia são lisas (fundo de estúdio)? Só assim podem ser prolongadas até às margens da capa. */
+export const plainEdges = unstable_cache(async (url: string): Promise<boolean> => {
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(8000), cache: 'no-store' });
+    if (!response.ok) return false;
+    const { default: sharp } = await import('sharp');
+    const side = 100;
+    const pixels = await sharp(await response.arrayBuffer()).rotate().greyscale().resize(side, side, { fit: 'fill' }).raw().toBuffer();
+    return [0, side - 3].every(left => {
+      const rows = Array.from({ length: 60 }, (_, row) => {
+        const at = (row + 2) * side + left;
+        return (pixels[at] + pixels[at + 1] + pixels[at + 2]) / 3;
+      });
+      return Math.max(...rows) - Math.min(...rows) < 53;
+    });
+  } catch { return false; }
+}, ['photo-plain-edges-3'], { revalidate: false });
