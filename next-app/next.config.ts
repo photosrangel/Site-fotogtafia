@@ -6,14 +6,8 @@ const scriptPolicy = `script-src 'self' 'unsafe-inline'${isDevelopment ? " 'unsa
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  /* Miniaturas do portefólio (components/site-photo.tsx). Poucos tamanhos e cache longa para gastar pouco do limite da Vercel. */
-  images: {
-    remotePatterns: [{ protocol: 'https', hostname: 'xgjxbcxytwdetmsxycrq.supabase.co', pathname: '/storage/v1/object/public/site-gallery/**' }],
-    deviceSizes: [640, 960, 1440],
-    imageSizes: [384],
-    qualities: [95],
-    minimumCacheTTL: 2678400
-  },
+  /* As miniaturas saem de app/foto; o redutor da Vercel não é usado. */
+  images: { unoptimized: true },
   async redirects() {
     return [{
       source: '/area-cliente',

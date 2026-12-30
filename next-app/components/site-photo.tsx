@@ -1,18 +1,9 @@
 'use client';
 
 import type { ImgHTMLAttributes } from 'react';
+import { photoSrcSet } from '@/lib/site-photo';
 
-/* Tem de coincidir com images.deviceSizes/imageSizes/qualities em next.config.ts. */
-const WIDTHS = [384, 640, 960, 1440];
-/* 95: abaixo disso os fundos escuros de estúdio ficam com faixas no degradê. */
-const QUALITY = 95;
-
-function resizedSet(src: string) {
-  if (!/^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\/site-gallery\//.test(src)) return undefined;
-  return WIDTHS.map(width => `/_next/image?url=${encodeURIComponent(src)}&w=${width}&q=${QUALITY} ${width}w`).join(', ');
-}
-
-/* Volta à fotografia original se a versão reduzida falhar (por exemplo, limite do plano Vercel). */
+/* Volta à fotografia original se a versão reduzida falhar. */
 function showOriginal(image: HTMLImageElement) {
   if (!image.srcset) return;
   image.removeAttribute('srcset');
@@ -21,7 +12,7 @@ function showOriginal(image: HTMLImageElement) {
 
 /* Miniatura do portefólio: o navegador escolhe o tamanho certo para o ecrã. O original não é alterado. */
 export function SitePhoto({ src, sizes, alt, ...props }: ImgHTMLAttributes<HTMLImageElement> & { src: string; sizes: string }) {
-  const srcSet = resizedSet(src);
+  const srcSet = photoSrcSet(src);
   return <img
     {...props}
     alt={alt || ''}

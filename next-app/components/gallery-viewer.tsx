@@ -135,7 +135,7 @@ export function GalleryViewer({photos, galleryTitle}: GalleryViewerProps) {
         onClick={() => setActiveIndex(index)}
         aria-label={`Ampliar fotografia ${index + 1} de ${photos.length}`}
       >
-        <SitePhoto sizes="(max-width:760px) 66vw, 28vw" src={photo.image_url} alt={photo.alt_text || `Fotografia da galeria ${galleryTitle}`} loading="lazy" onLoad={event => registerImage(event.currentTarget)} />
+        <SitePhoto sizes="(max-width:760px) 50vw, 16vw" src={photo.image_url} alt={photo.alt_text || `Fotografia da galeria ${galleryTitle}`} loading="lazy" onLoad={event => registerImage(event.currentTarget)} />
       </button>)}
     </div>
 

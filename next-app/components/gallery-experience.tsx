@@ -68,7 +68,7 @@ export function GalleryExperience({ trails, categories, galleries }: {
     </div>
     <div className={`grid gallery-adaptive-grid${showingAll ? ' gallery-all-selected-grid' : ''}`}>
       {visible.length ? visible.map(item => <Link key={item.id} href={`/galeria/${item.slug}`} className="frame" data-category={item.categorySlug} aria-label={`Abrir ensaio ${item.title}`}>
-        <SitePhoto sizes="(max-width:760px) 60vw, 34vw" src={item.cover_url || item.photos[0].image_url} alt={`Capa do ensaio: ${item.title}`} loading="lazy" style={{ objectPosition: `${item.cover_focus_x ?? 50}% ${item.cover_focus_y ?? 50}%` }}/>
+        <SitePhoto sizes="(max-width:760px) 50vw, (min-resolution:1.5dppx) 29vw, 25vw" src={item.cover_url || item.photos[0].image_url} alt={`Capa do ensaio: ${item.title}`} loading="lazy" style={{ objectPosition: `${item.cover_focus_x ?? 50}% ${item.cover_focus_y ?? 50}%` }}/>
         <span className="frame-count">{item.photos.length} {item.photos.length === 1 ? 'foto' : 'fotos'}</span>
         <div className="frame-title-bar">{item.title}</div>
         <div className="frame-caption"><span>Ver ensaio completo →</span></div>
