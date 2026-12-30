@@ -17,6 +17,7 @@ type GalleryViewerProps = {
 export function GalleryViewer({photos, galleryTitle}: GalleryViewerProps) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
   const isOpen = activeIndex !== null;
 
   const close = useCallback(() => setActiveIndex(null), []);
@@ -128,20 +129,29 @@ export function GalleryViewer({photos, galleryTitle}: GalleryViewerProps) {
   }, [photos, registerImage]);
 
   return <>
-    <div ref={gridRef} className="grid gallery-adaptive-grid public-gallery-grid">
+    <div ref={gridRef} className="public-gallery-grid">
       {photos.map((photo, index) => <button
-        className="frame public-gallery-photo"
+        className="public-gallery-photo vn-ob"
         key={photo.id}
         type="button"
         onClick={() => setActiveIndex(index)}
         aria-label={`Ampliar fotografia ${index + 1} de ${photos.length}`}
       >
-        <SitePhoto sizes="(max-width:760px) 50vw, min(28vw, 530px)" src={photo.image_url} alt={photo.alt_text || `Fotografia da galeria ${galleryTitle}`} loading="lazy" onLoad={event => registerImage(event.currentTarget)} />
+        <span className="vn-cor vn-toque vn-foto"><span className="cl"><SitePhoto sizes="(max-width:760px) 50vw, 28vw" src={photo.image_url} alt={photo.alt_text || `Fotografia da galeria ${galleryTitle}`} loading="lazy" onLoad={event => registerImage(event.currentTarget)} /></span></span>
       </button>)}
     </div>
 
     {current && <div className="public-gallery-lightbox" role="dialog" aria-modal="true" aria-label={`Fotografia ampliada de ${galleryTitle}`} onMouseDown={event => {
       if (event.target === event.currentTarget) close();
+    }} onTouchStart={event => {
+      /* Com dois dedos é ampliação, não mudança de foto. */
+      touchStart.current = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
+    }} onTouchEnd={event => {
+      const start = touchStart.current, end = event.changedTouches[0];
+      touchStart.current = null;
+      if (!start || photos.length < 2 || (window.visualViewport?.scale ?? 1) > 1.05) return;
+      const x = end.clientX - start.x;
+      if (Math.abs(x) > 50 && Math.abs(x) > Math.abs(end.clientY - start.y) * 1.5) (x < 0 ? next : previous)();
     }}>
       <div className="public-gallery-lightbox-top">
         <div>
@@ -156,7 +166,7 @@ export function GalleryViewer({photos, galleryTitle}: GalleryViewerProps) {
           <img src={before.image_url} alt="" />
         </button> : <span />}
 
-        <figure className="public-gallery-current">
+        <figure key={current.id} className="public-gallery-current">
           <img src={current.image_url} alt={current.alt_text || `Fotografia ampliada da galeria ${galleryTitle}`} />
         </figure>
 

@@ -1,10 +1,7 @@
 import type { Viewport } from 'next';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
-import './inicio.css';
-import { Effects } from '@/components/home/effects';
-import { Footer } from '@/components/home/footer';
-import { Nav } from '@/components/home/nav';
+import { Shell } from '@/components/home/shell';
 import { Slides, type Slide } from '@/components/home/slides';
 import { TitleLayers } from '@/components/home/title-layers';
 import { SitePhoto } from '@/components/site-photo';
@@ -25,8 +22,6 @@ export const revalidate = 30;
 /* Impede que o modo escuro automático do navegador inverta as cores desta página. */
 export const viewport: Viewport = { colorScheme: 'only light' };
 
-/* Só esconde o que vai ser animado se o JavaScript arrancar; ao fim de 5 s sem ele, mostra tudo. */
-const START = "(function(d){d.classList.add('vn-js');setTimeout(function(){if(!d.dataset.vnOk)d.classList.remove('vn-js')},5000)})(document.documentElement)";
 const order = (i: number) => ({ '--i': i }) as CSSProperties;
 const Arrow = () => <s aria-hidden="true">→</s>;
 
@@ -67,12 +62,7 @@ export default async function HomePage() {
   const mural = photos.length === 6;
   const work = (photo: (typeof photos)[number] | undefined, index: number) => photo ? <Link key={photo.id} className="vn-ob" href={`/galeria/${photo.slug}`}><span className="vn-cor vn-toque vn-foto"><span className="cl"><SitePhoto src={photo.image_url} alt={photo.alt_text} loading="lazy" sizes={`(max-width:900px) 46vw, (max-width:1099px) 31vw, ${!mural ? 31 : index === 5 ? 38 : index === 0 ? 27 : 19}vw`} style={{ objectPosition: `${photo.focus_x}% ${photo.focus_y}%` }}/></span></span><span className="leg"><b>{photo.title}</b><small>{categoryOf.get(photo.gallery_id)}</small></span></Link> : null;
 
-  return <div className="native-page vn">
-    <script dangerouslySetInnerHTML={{ __html: START }}/>
-    <style dangerouslySetInnerHTML={{ __html: homeVisualCss(overrides) }}/>
-    <meta name="darkreader-lock"/>
-    <Effects/>
-    <Nav active="/" siteName={settings.site_name}/>
+  return <Shell active="/" siteName={settings.site_name} css={homeVisualCss(overrides)}>
     <main>
       <section className="vn-capa" style={titleSizes(lines) as CSSProperties}>
         <div className="hero-media vn-media"><Slides slides={slideshow ? slides : []} interval={Number(hero.slide_interval || 5)} transition={Number(hero.slide_transition || 1.2)}/></div>
@@ -119,6 +109,5 @@ export default async function HomePage() {
         <div className="t"><h2 className="vn-ti vn-h2"><span className="li"><span>Por trás de</span></span><span className="li" style={order(1)}><span>cada <em>retrato</em></span></span></h2><p className="vn-rv">Meu nome é Rangel Santos, fotógrafo em Vale de Cambra, Portugal. Meu trabalho é dedicado ao retrato feminino, aquele que devolve algo por dentro.</p><Link className="vn-bt vn-rv" href="/sobre">Conhecer o fotógrafo <Arrow/></Link></div>
       </section>
     </main>
-    <Footer/>
-  </div>;
+  </Shell>;
 }

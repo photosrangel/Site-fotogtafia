@@ -1,10 +1,14 @@
-import type {Metadata} from 'next';
+import type {Metadata,Viewport} from 'next';
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
-import {PublicNav} from '@/components/public-nav';
-import {PublicFooter} from '@/components/public-footer';
+import '../../paginas.css';
+import {Shell} from '@/components/home/shell';
+import {SitePhoto} from '@/components/site-photo';
 import {GalleryViewer} from '@/components/gallery-viewer';
+import {getPublicGalleryData} from '@/lib/public-gallery';
 import {createSupabasePublicClient} from '@/lib/supabase/public';
+
+export const viewport:Viewport={colorScheme:'only light'};
 
 type Props={params:Promise<{slug:string}>};
 
@@ -37,9 +41,27 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
 }
 
 export default async function Page({params}:Props){
-  const {slug}=await params,g=await load(slug);
+  const {slug}=await params,[g,{galleries}]=await Promise.all([load(slug),getPublicGalleryData()]);
   if(!g)notFound();
   const details=[['Tipo de sessão',g.session_type],['Local',g.session_location],['Data',g.session_date_text],['Créditos',g.credits]].filter((item):item is [string,string]=>Boolean(item[1]));
   const hero=g.cover_url||g.photos[0]?.image_url;
-  return <div className="native-page gallery-story-page"><PublicNav active="/galeria"/><main><header className={`gallery-story-hero${hero?' has-image':''}`} style={hero?{backgroundImage:`linear-gradient(180deg,rgba(5,5,5,.08),rgba(5,5,5,.78)),url('${hero}')`,backgroundPosition:`${g.cover_focus_x??50}% ${g.cover_focus_y??50}%`}:undefined}><div className="gallery-story-hero-copy"><p>{g.session_type||'Ensaio fotográfico'}</p><h1>{g.title}</h1><span>{g.photos.length} {g.photos.length===1?'fotografia':'fotografias'}</span></div></header><div className="gallery-story-shell">{g.description&&<section className="gallery-story-intro"><p className="section-eyebrow">Sobre o ensaio</p><p>{g.description}</p></section>}<GalleryViewer photos={g.photos} galleryTitle={g.title}/>{(details.length>0||g.cta_text)&&<section className="gallery-story-details"><div className="gallery-story-details-copy"><p className="section-eyebrow">Ficha do ensaio</p><h2>Uma história contada em imagens.</h2></div>{details.length>0&&<dl>{details.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}{g.cta_text&&<Link className="btn gallery-story-cta" href={g.cta_url||'/contato'}>{g.cta_text}</Link>}</section>}</div></main><PublicFooter/></div>;
+  /* Sem enquadramento escolhido no Admin (50/50), o corte largo mostra a parte de cima, onde costuma estar o rosto. */
+  const focus=(x?:number|null,y?:number|null)=>`${x??50}% ${(x??50)===50&&(y??50)===50?16:y}%`;
+  const position=galleries.findIndex(item=>item.slug===g.slug);
+  const next=galleries.length>1?galleries[(position+1)%galleries.length]:undefined;
+  const [first,...rest]=g.title.trim().split(/\s+/);
+  const type=g.session_type||(position>=0?`Ensaio ${galleries[position].categoryName}`:'Ensaio fotográfico');
+  return <Shell active="/galeria">
+    <main className="vn-ens">
+      <header className="vn-ens-topo">
+        {hero?<div className="f vn-foto"><SitePhoto src={hero} alt={`Capa do ensaio: ${g.title}`} sizes="(max-width:900px) 100vw, 60vw" fetchPriority="high" data-par="4" style={{objectPosition:focus(g.cover_focus_x,g.cover_focus_y)}}/></div>:null}
+        <div className="info vn-rv"><Link href="/galeria"><s aria-hidden="true">←</s> Galeria</Link><p>{type}<br/>{g.photos.length} {g.photos.length===1?'fotografia':'fotografias'}</p></div>
+        <h1 className="vn-ti"><span className="li"><span>{first} </span></span>{rest.length?<span className="li" style={{'--i':1} as React.CSSProperties}><span><em>{rest.join(' ')}</em></span></span>:null}</h1>
+      </header>
+      {g.description?<section className="vn-ens-texto vn-w"><p className="vn-tinta">{g.description.split(/\s+/).filter(Boolean).map((word:string,index:number)=><span key={index}>{word} </span>)}</p></section>:null}
+      <section className="vn-ens-fotos vn-w" aria-label="Fotografias do ensaio"><GalleryViewer photos={g.photos} galleryTitle={g.title}/></section>
+      {details.length>0||g.cta_text?<section className="vn-ficha vn-w">{details.length>0?<dl>{details.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>:null}{g.cta_text?<Link className="vn-bt ch" href={g.cta_url||'/contato'}>{g.cta_text}</Link>:null}</section>:null}
+      {next?<Link className="vn-prox vn-toque" href={`/galeria/${next.slug}`}><span className="t vn-ti"><small>Próximo ensaio</small><span className="nome"><span className="li"><span>{next.title.split(' ')[0]}</span></span><span className="li" style={{'--i':1} as React.CSSProperties}><span><em>{next.title.split(' ').slice(1).join(' ')}</em></span></span></span></span><span className="f vn-foto"><SitePhoto src={next.cover_url||next.photos[0].image_url} alt="" loading="lazy" sizes="(max-width:900px) 100vw, 42vw" style={{objectPosition:focus(next.cover_focus_x,next.cover_focus_y)}}/></span></Link>:null}
+    </main>
+  </Shell>;
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { SitePhoto } from '@/components/site-photo';
 import type { PublicCategory, PublicGallery, PublicTrail } from '@/lib/public-gallery';
 
@@ -17,10 +17,24 @@ function knownTrailCategories(trail?: PublicTrail) {
   return undefined;
 }
 
-export function GalleryExperience({ trails, categories, galleries }: {
+/*
+ * Quais as capas em tamanho duplo, para que as filas de quatro fiquem sempre completas,
+ * seja qual for o número de ensaios. 'd' encosta à direita.
+ */
+function largeCovers(total: number): Record<number, 'e' | 'd'> {
+  if (total === 3) return {};
+  const extra = total % 4;
+  if (extra === 1) return { 0: 'e' };
+  if (extra === 2) return total >= 10 ? { 0: 'e', 5: 'd' } : { 0: 'e', 1: 'd' };
+  if (extra === 3) return { 0: 'e', 1: 'd', 2: 'e' };
+  return {};
+}
+
+export function GalleryExperience({ trails, categories, galleries, children }: {
   trails: PublicTrail[];
   categories: PublicCategory[];
   galleries: PublicGallery[];
+  children: ReactNode;
 }) {
   const [trail, setTrail] = useState<string | null>(null);
   const [filter, setFilter] = useState('todas');
@@ -37,7 +51,7 @@ export function GalleryExperience({ trails, categories, galleries }: {
   const galleriesInTrail = galleries.filter(item => belongsToSelectedTrail(item.categorySlug, item.trailId));
   const trailCategories = categories.filter(category => belongsToSelectedTrail(category.slug, category.trail_id));
   const visible = galleriesInTrail.filter(item => filter === 'todas' || item.categorySlug === filter);
-  const showingAll = trail === null && filter === 'todas';
+  const large = largeCovers(visible.length);
 
   function chooseTrail(id: string | null) {
     setTrail(id);
@@ -50,29 +64,30 @@ export function GalleryExperience({ trails, categories, galleries }: {
   }
 
   return <>
-    <div className="gallery-all-trails">
-      <button className={`filter-btn gallery-all-button${trail === null ? ' active' : ''}`} onClick={() => chooseTrail(null)}>Todas as galerias</button>
+    <div className="vn-gal-topo">
+      {children}
+      {trails.length > 0 && <div className="vn-trilhas">
+        {trails.map((item, index) => {
+          const allowed = knownTrailCategories(item);
+          const first = galleries.find(g => allowed ? allowed.includes(normalizeName(g.categorySlug)) : g.trailId === item.id);
+          const cover = item.cover_url || first?.cover_url || first?.photos[0]?.image_url;
+          return <button key={item.id} type="button" data-gallery-trail-id={item.id} className="vn-trilha vn-rv vn-toque" style={{ '--i': index + 1 } as CSSProperties} aria-pressed={trail === item.id} onClick={() => chooseTrail(trail === item.id ? null : item.id)}>
+            {cover ? <span className="vn-foto"><SitePhoto src={cover} alt="" sizes="(max-width:900px) 100px, 9vw" style={{ objectPosition: `${item.cover_focus_x ?? 50}% ${item.cover_focus_y ?? 50}%` }}/></span> : null}
+            <span><strong>{item.name}</strong><small>{item.description || 'Ver ensaios'}</small></span>
+          </button>;
+        })}
+      </div>}
     </div>
-    {trails.length > 0 && <div className="gallery-trails">
-      {trails.map(item => {
-        const allowed = knownTrailCategories(item);
-        const first = galleries.find(g => allowed ? allowed.includes(normalizeName(g.categorySlug)) : g.trailId === item.id);
-        return <button key={item.id} data-gallery-trail-id={item.id} className={`gallery-trail-card${trail === item.id ? ' active' : ''}`} onClick={() => chooseTrail(item.id)} style={{ backgroundImage: `linear-gradient(180deg,transparent,rgba(8,8,7,.92)),url('${item.cover_url || first?.cover_url || first?.photos[0]?.image_url || ''}')`, backgroundPosition: `${item.cover_focus_x ?? 50}% ${item.cover_focus_y ?? 50}%` }}>
-          <span><strong>{item.name}</strong><small>{item.description || 'Ver ensaios →'}</small></span>
-        </button>;
-      })}
-    </div>}
-    <div ref={filtersRef} className="filters gallery-category-anchor">
-      <button className={`filter-btn${filter === 'todas' ? ' active' : ''}`} onClick={() => setFilter('todas')}>Todas</button>
-      {trailCategories.map(category => <button key={category.id} className={`filter-btn${filter === category.slug ? ' active' : ''}`} onClick={() => setFilter(category.slug)}>{category.name}</button>)}
+    <div ref={filtersRef} className="vn-filtros" role="group" aria-label="Filtrar ensaios">
+      <button type="button" aria-pressed={trail === null && filter === 'todas'} onClick={() => chooseTrail(null)}>Todas as galerias</button>
+      {trail ? <button type="button" aria-pressed={filter === 'todas'} onClick={() => setFilter('todas')}>{selectedTrail?.name}</button> : null}
+      {trailCategories.map(category => <button type="button" key={category.id} aria-pressed={filter === category.slug} onClick={() => setFilter(category.slug)}>{category.name}</button>)}
     </div>
-    <div className={`grid gallery-adaptive-grid${showingAll ? ' gallery-all-selected-grid' : ''}`}>
-      {visible.length ? visible.map(item => <Link key={item.id} href={`/galeria/${item.slug}`} className="frame" data-category={item.categorySlug} aria-label={`Abrir ensaio ${item.title}`}>
-        <SitePhoto sizes="(max-width:760px) 50vw, (min-resolution:1.5dppx) 29vw, 25vw" src={item.cover_url || item.photos[0].image_url} alt={`Capa do ensaio: ${item.title}`} loading="lazy" style={{ objectPosition: `${item.cover_focus_x ?? 50}% ${item.cover_focus_y ?? 50}%` }}/>
-        <span className="frame-count">{item.photos.length} {item.photos.length === 1 ? 'foto' : 'fotos'}</span>
-        <div className="frame-title-bar">{item.title}</div>
-        <div className="frame-caption"><span>Ver ensaio completo →</span></div>
-      </Link>) : <div className="gallery-empty">Nenhum ensaio encontrado.</div>}
+    <div key={`${trail}-${filter}`} className={`vn-capas${visible.length % 2 ? ' impar' : ''}${visible.length === 3 ? ' tres' : ''}`}>
+      {visible.length ? visible.map((item, index) => <Link key={item.id} href={`/galeria/${item.slug}`} className={`vn-ob${large[index] ? ` dupla ${large[index]}` : ''}`} data-category={item.categorySlug} style={{ '--i': index % 5 } as CSSProperties} aria-label={`Abrir ensaio ${item.title}`}>
+        <span className="vn-cor vn-toque vn-foto"><span className="cl"><SitePhoto sizes={large[index] ? '(max-width:900px) 100vw, 49vw' : '(max-width:900px) 50vw, 25vw'} src={item.cover_url || item.photos[0].image_url} alt={`Capa do ensaio: ${item.title}`} loading={index < 3 ? 'eager' : 'lazy'} style={{ objectPosition: `${item.cover_focus_x ?? 50}% ${item.cover_focus_y ?? 50}%` }}/></span></span>
+        <span className="leg"><b>{item.title}</b><small>{item.categoryName} · {item.photos.length} {item.photos.length === 1 ? 'foto' : 'fotos'}</small></span>
+      </Link>) : <p>Nenhum ensaio encontrado.</p>}
     </div>
   </>;
 }

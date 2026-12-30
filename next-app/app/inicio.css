@@ -1,5 +1,5 @@
 /* A página tem cores próprias: o modo escuro automático dos navegadores não as deve inverter. */
-html:has(.vn){color-scheme:only light}
+html:has(.vn){color-scheme:only light}html:has(.vn),body:has(.vn){background:#e6e3dc}
 /* Página inicial, visual "Capa de revista". Tudo vive dentro de .vn: as outras páginas não mudam. */
 .vn{--tinta:#0b0b0a;--osso:#ddd9d0;--claro:#e6e3dc;--d:var(--font-display),Georgia,serif;--b:var(--font-body),system-ui,sans-serif;--m:var(--font-mono),ui-monospace,monospace;--e:cubic-bezier(.2,.75,.15,1);--g:max(20px,3.4vw);
 /* controlos do Admin (public/legacy/js/core/site-design-css.js) */

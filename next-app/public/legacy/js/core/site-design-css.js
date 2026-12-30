@@ -52,7 +52,7 @@ export function siteDesignCss(config) {
 
   /* Estilo geral, sempre em relação às medidas atuais de cada página e ecrã */
   const type = num(c.type_scale, 90, 115, 100);
-  if (type !== 100) css.push(`${P} :is(.hero-title,.section-title,main h1){zoom:${type / 100}}`);
+  if (type !== 100) css.push(`${P}:not(.vn) :is(.hero-title,.section-title,main h1){zoom:${type / 100}}`);
   const width = num(c.content_width, 1040, 1500, 1200);
   if (width !== 1200) css.push(`@media(min-width:1041px){${P} :is(.hero,.section,.footer) .container,${P} .footer.footer>.container{padding-inline:max(40px,calc((100% - ${width}px)/2))!important}${P} :is(.premium-about-hero,.premium-about-lower,.premium-contact-hero,.premium-contact-shell,.gallery-story-hero,.gallery-story-shell){max-width:${width}px!important}}`);
   const space = num(c.section_space, 72, 160, 120) - 120;
@@ -92,7 +92,7 @@ function homeCss(c, { logo, blur, ms, ease, sectionFrom, type, width, space, ove
   }
   if (c.motion_speed === 'fast' || c.motion_speed === 'slow') css.push(`.vn-js .vn .li>span,.vn-js .vn .vn-rv,.vn-js .vn .vn-ob .cl{transition-duration:${c.motion_speed === 'fast' ? '.6s' : '1.9s'}}`);
   const photo = '.vn .vn-foto';
-  const hover = '.vn a:hover .vn-foto';
+  const hover = '.vn :is(a,button):hover .vn-foto';
   if (c.image_hover === 'none') css.push(`${hover} img{transform:none!important}`);
   if (c.image_hover === 'zoom') css.push(`${photo} img{transition:transform ${ms}ms ${ease}!important}${hover} img{transform:scale(1.07)!important}`);
   if (c.image_hover === 'lift') css.push(`${photo}{transition:transform ${ms}ms ease,box-shadow ${ms}ms ease!important}.vn .vn-cat{overflow:visible}${hover}{transform:translateY(-8px);box-shadow:0 18px 42px rgba(0,0,0,.35)}${hover} img{transform:none!important}`);

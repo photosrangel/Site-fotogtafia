@@ -45,7 +45,11 @@ export function Effects() {
       entry.target.classList.add('in');
       seen.unobserve(entry.target);
     }), { threshold: .12, rootMargin: '0px 0px -6% 0px' });
-    all('.vn-rv,.vn-ti,.vn-cor').forEach(element => seen.observe(element));
+    const reveal = () => all('.vn-rv:not(.in),.vn-ti:not(.in),.vn-cor:not(.in)').forEach(element => seen.observe(element));
+    reveal();
+    // Também o que entra depois, como as fotos ao mudar o filtro da galeria.
+    const added = new MutationObserver(reveal);
+    added.observe(root, { childList: true, subtree: true });
 
     const cover = root.querySelector<HTMLElement>('.vn-capa');
     const ink = root.querySelector<HTMLElement>('.vn-tinta');
@@ -56,7 +60,7 @@ export function Effects() {
       frame = 0;
       const y = scrollY, h = innerHeight;
       // O botão flutuante do WhatsApp sai de cena na capa e no fim da página, onde taparia o nome (o rodapé já tem o link).
-      html.classList.toggle('vn-topo', y < h * .6 || y + h > html.scrollHeight - 90);
+      html.classList.toggle('vn-topo', (cover && y < h * .6) || y + h > html.scrollHeight - 90);
       if (!move) return;
       if (cover && y < h * 1.1) cover.style.setProperty('--p', (y / h).toFixed(4));
       if (ink) {
@@ -103,7 +107,7 @@ export function Effects() {
       setTimeout(() => { leaving = false; }, 5000);
     }, { capture: true, ...on });
 
-    return () => { abort.abort(); seen.disconnect(); cancelAnimationFrame(frame); cancelAnimationFrame(ready); };
+    return () => { abort.abort(); added.disconnect(); seen.disconnect(); cancelAnimationFrame(frame); cancelAnimationFrame(ready); };
   }, [router]);
 
   return null;

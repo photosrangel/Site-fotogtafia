@@ -1,9 +1,21 @@
-import type { Metadata } from 'next';
-import { PublicNav } from '@/components/public-nav';
-import { PublicFooter } from '@/components/public-footer';
+import type { Metadata, Viewport } from 'next';
+import '../paginas.css';
 import { GalleryExperience } from '@/components/gallery-experience';
-import { getNativePageData } from '@/lib/site-content';
+import { Shell } from '@/components/home/shell';
 import { getPublicGalleryData } from '@/lib/public-gallery';
-export const metadata:Metadata={title:'Galeria de retratos',description:'Retratos femininos e ensaios fotográficos realizados em Vale de Cambra e arredores.',alternates:{canonical:'/galeria'},openGraph:{title:'Galeria de retratos — Rangel Santos Fotografia',description:'Conheça sessões em estúdio, externas e corporativas.',url:'/galeria'}};
-export const revalidate=30;
-export default async function GalleryPage(){const [{settings},{trails,categories,galleries}]=await Promise.all([getNativePageData('galeria'),getPublicGalleryData()]);return <div className="native-page"><PublicNav active="/galeria" siteName={settings.site_name}/><section className="section inner-page-section"><div className="container"><div className="section-head"><div><p id="gallery-eyebrow" className="section-eyebrow">Nossa</p><h2 id="gallery-title" className="section-title">Galeria</h2></div></div><GalleryExperience trails={trails} categories={categories} galleries={galleries}/></div></section><PublicFooter/></div>}
+import { getNativePageData } from '@/lib/site-content';
+
+export const metadata: Metadata = { title: 'Galeria de retratos', description: 'Retratos femininos e ensaios fotográficos realizados em Vale de Cambra e arredores.', alternates: { canonical: '/galeria' }, openGraph: { title: 'Galeria de retratos — Rangel Santos Fotografia', description: 'Conheça sessões em estúdio, externas e corporativas.', url: '/galeria' } };
+export const viewport: Viewport = { colorScheme: 'only light' };
+export const revalidate = 30;
+
+export default async function GalleryPage() {
+  const [{ settings }, { trails, categories, galleries }] = await Promise.all([getNativePageData('galeria'), getPublicGalleryData()]);
+  return <Shell active="/galeria" siteName={settings.site_name}>
+    <main className="vn-gal vn-w">
+      <GalleryExperience trails={trails} categories={categories} galleries={galleries}>
+        <header className="vn-ti vn-topo-pag"><p id="gallery-eyebrow">Nossa</p><h1><span className="li"><span id="gallery-title">Galeria</span></span></h1></header>
+      </GalleryExperience>
+    </main>
+  </Shell>;
+}
