@@ -1,8 +1,15 @@
 import { uploadToBucket, getPublicUrlFromBucket, removeFromBucket } from '../../core/storage-service.js';
 import { createSessionPhoto } from './session-photos-repository.js';
+import { watermarkProof } from './proof-watermark.js';
 
 export async function uploadSessionPhoto({ bucket, path, file, sessionId, type, sortOrder }) {
-  const uploadPath=path;
+  // "-marca" no nome diz à Área do Cliente que a marca já está na imagem.
+  const uploadPath = type === 'prova' ? path.replace(/(\.\w+)$/, '-marca$1') : path;
+  if (type === 'prova') {
+    // Sem marca, a prova não é enviada: nunca cair para o original limpo.
+    try { file = await watermarkProof(file); }
+    catch (error) { return { error, stage: 'upload' }; }
+  }
   const upload = await uploadToBucket(bucket, uploadPath, file, { upsert: false });
   if (upload.error) return { error: upload.error, stage: 'upload' };
 

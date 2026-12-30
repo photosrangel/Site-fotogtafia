@@ -63,6 +63,8 @@
     background-repeat: repeat;
     mix-blend-mode: difference;
   }
+  /* Provas novas já trazem a marca gravada na imagem. */
+  .protegida.com-marca::before { content: none; }
   .lightbox-photo-protected { position: relative; display: inline-flex; max-width: 100%; max-height: calc(100dvh - 150px); }
   .lightbox-photo-protected img { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 150px); object-fit: contain; }
   .delivery-premium { animation: deliveryReveal .8s cubic-bezier(.22,.61,.36,1) both; }
@@ -1239,6 +1241,8 @@ function mensagemErroTurnstile(error) {
   return 'Não foi possível concluir agora. Verifique sua internet e tente novamente.';
 }
 
+const classeMarca = url => /-marca\.\w+(\?|$)/.test(url || '') ? ' com-marca' : '';
+
 // Bloqueia o menu de botão direito e o "arrastar para salvar" em qualquer
 // foto marcada como protegida (prova/seleção) — sem afetar o resto da página.
 document.addEventListener('contextmenu', (e) => {
@@ -1628,7 +1632,7 @@ function mostrarGaleria() {
       </header>
       <div class="grid client-gallery-grid selection-premium-grid" id="grid-selecao">
         ${ensaioAtual.fotos.map((f, i) => `
-          <div class="frame protegida foto-selecionavel ${selecaoAtual.has(f.id) ? 'marcada' : ''}" data-id="${f.id}" data-index="${i}" style="animation-delay:${Math.min(i * 45, 360)}ms;">
+          <div class="frame protegida${classeMarca(f.url)} foto-selecionavel ${selecaoAtual.has(f.id) ? 'marcada' : ''}" data-id="${f.id}" data-index="${i}" style="animation-delay:${Math.min(i * 45, 360)}ms;">
             <img src="${f.url}" alt="Foto ${i + 1} do ensaio">
             <span class="selection-photo-number">${String(i + 1).padStart(4, '0')}</span>
             <span class="check-box" aria-label="Selecionar foto ${i + 1}">${selecaoAtual.has(f.id) ? '✓' : ''}</span>
@@ -1821,10 +1825,10 @@ function mostrarFotoLightbox() {
   const mostrarVizinhas = fotos.length > 1;
   const protegida = modoLightbox === 'selecao';
   const fotoAtual = protegida
-    ? `<div class="lightbox-photo-protected protegida"><img src="${foto.url}" alt="Foto ampliada"></div>`
+    ? `<div class="lightbox-photo-protected protegida${classeMarca(foto.url)}"><img src="${foto.url}" alt="Foto ampliada"></div>`
     : `<div class="lightbox-photo-protected"><img src="${foto.url}" alt="Foto final ampliada"></div>`;
   const vizinha = item => protegida
-    ? `<span class="protegida"><img src="${item.url}" alt=""></span>`
+    ? `<span class="protegida${classeMarca(item.url)}"><img src="${item.url}" alt=""></span>`
     : `<span><img src="${item.url}" alt=""></span>`;
   lightboxSelStage.innerHTML = `
     <div class="selection-lightbox-carousel">
