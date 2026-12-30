@@ -135,10 +135,10 @@ background:var(--claro);color:var(--tinta);font:400 calc(17*var(--u))/1.55 var(-
 .vn-rod div{display:contents}.vn-rod a{line-height:calc(34*var(--u));background:linear-gradient(currentColor,currentColor) 0 calc(28*var(--u))/0 1px no-repeat;transition:background-size .45s var(--e),transform .45s var(--e)}@media(hover:hover){.vn-rod a:hover{background-size:100% 1px;transform:translateY(-3px)}}.vn-rod a:active{transform:translateY(-3px)}
 .vn-rod p{flex:0 0 100%;display:flex;justify-content:space-between;line-height:calc(34*var(--u))}.vn-rod p br{display:none}.vn-rod i{font-style:normal}
 .vn-js .vn-rod :is(a,p){opacity:0;translate:0 22px;transition:background-size .45s var(--e),transform .45s var(--e),opacity .8s var(--e),translate .9s var(--e)}.vn-js .vn-rod.in :is(a,p){opacity:1;translate:none}.vn-js .vn-rod.in div+div a{transition-delay:0s,0s,.15s,.15s}.vn-js .vn-rod.in p{transition-delay:0s,0s,.3s,.3s}
-/* No telemóvel o nome parte-se em duas linhas grandes, para caber por trás das três linhas de texto */
-@media(max-width:760px) and (orientation:portrait),(max-width:600px){.vn-marca{font-size:33vw;line-height:.8;bottom:-.06em}.vn-marca span,.vn-js .vn-marca span{display:block}
-.vn-rod{min-height:calc(56vw + 24px);align-content:center;padding-block:30px 14px;font-size:max(12px,min(3.35vw,20px))}.vn-rod::before{translate:0 calc(-56vw - 24px)}
-.vn-rod div{flex:0 0 100%;display:flex;flex-wrap:wrap;justify-content:space-between}.vn-rod :is(a,p){line-height:44px}.vn-rod p{flex-wrap:wrap;white-space:nowrap}.vn-rod p i{display:none}.vn-rod a{background-position:0 33px}.vn-rod a span{display:none}}
+/* No telemóvel os links partem-se em duas linhas; o nome continua numa só, por trás das últimas */
+@media(max-width:760px) and (orientation:portrait),(max-width:600px){
+.vn-marca{font-size:16.2vw;bottom:-.02em}.vn-rod{min-height:0;padding-block:22px 6px;font-size:max(12px,min(3.35vw,20px))}.vn-rod::before{bottom:auto;translate:0 -22px}
+.vn-rod div{flex:0 0 100%;display:flex;flex-wrap:wrap;justify-content:space-between}.vn-rod :is(a,p){min-height:0;line-height:31px}.vn-rod p{flex-wrap:wrap;white-space:nowrap}.vn-rod p i{display:none}.vn-rod a{background-position:0 26px}.vn-rod a span{display:none}}
 
 /* O botão flutuante do WhatsApp entra depois da capa, para não tapar o título nem os botões. */
 .rs-whatsapp-float{transition:opacity .4s,visibility .4s,width .32s}.vn-topo .rs-whatsapp-float{opacity:0;visibility:hidden}
