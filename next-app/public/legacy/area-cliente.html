@@ -65,6 +65,8 @@
   }
   /* Provas novas já trazem a marca gravada na imagem. */
   .protegida.com-marca::before { content: none; }
+  .provas-ocultas .protegida { overflow:hidden; }
+  .provas-ocultas .protegida img { filter:blur(28px)!important; }
   /* Faixa deslizante: a foto nítida só aparece dentro da faixa. */
   .com-faixa { --faixa-largura: 25%; --faixa-x: 37.5%; }
   .com-faixa img.faixa-nitida { position:absolute; inset:0; z-index:1; width:100%; height:100%; max-width:none; max-height:none; pointer-events:none; clip-path:inset(0 calc(100% - var(--faixa-largura) - var(--faixa-x)) 0 var(--faixa-x)); }
@@ -1302,6 +1304,14 @@ document.addEventListener('contextmenu', (e) => {
 document.addEventListener('dragstart', (e) => {
   if (e.target.closest('.protegida')) e.preventDefault();
 });
+
+// Desfoca as provas quando a cliente sai da janela. Dificulta alguns prints; não os impede.
+const ocultarProvas = oculto => document.documentElement.classList.toggle('provas-ocultas', oculto);
+window.addEventListener('blur', () => ocultarProvas(true));
+window.addEventListener('focus', () => ocultarProvas(false));
+document.addEventListener('visibilitychange', () => ocultarProvas(document.hidden));
+// No telemóvel o "focus" pode não chegar ao voltar: o primeiro toque também repõe a foto.
+document.addEventListener('pointerdown', () => ocultarProvas(false), true);
 
 const acessoScreen = document.getElementById('acesso-screen');
 const galeriaScreen = document.getElementById('galeria-screen');
