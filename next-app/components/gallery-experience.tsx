@@ -30,7 +30,7 @@ function largeCovers(total: number): Record<number, 'e' | 'd'> {
 }
 
 /* Fotografias deitadas que abrem cada trilha, pelo fim do nome do ficheiro. A capa escolhida no Admin passa à frente. */
-const BANNERS = [{ file: '-img-9590.jpg', focus: '70% 30%', phone: '84% 50%', top: false }, { file: '-0005-editar.jpg', focus: '50% 78%', phone: '22% 50%', top: true }];
+const BANNERS = [{ file: '-img-1593.jpg', focus: '50% 16%', phone: '34% 20%', top: false, side: true }, { file: '-0005-editar.jpg', focus: '50% 78%', phone: '22% 50%', top: true, side: false }];
 
 export type CategoryPhoto = { slug: string; photo: string; focus: string };
 
@@ -56,6 +56,7 @@ export function GalleryExperience({ trails, categories, galleries, categoryPhoto
       photo: trail?.cover_url || photos.find(url => banner && url.endsWith(banner.file)) || own[0]?.cover_url || photos[0],
       focus: trail?.cover_url || !banner ? `${trail?.cover_focus_x ?? 50}% ${trail?.cover_focus_y ?? 50}%` : banner.focus,
       top: Boolean(!trail?.cover_url && banner?.top),
+      side: Boolean(!trail?.cover_url && banner?.side),
       phone: trail?.cover_url || !banner ? `${trail?.cover_focus_x ?? 50}% ${trail?.cover_focus_y ?? 50}%` : banner.phone
     };
   }).filter(world => world.own.length);
@@ -86,7 +87,7 @@ export function GalleryExperience({ trails, categories, galleries, categoryPhoto
       const visible = world.own.filter(item => filter === 'todas' || item.categorySlug === filter);
       const large = largeCovers(visible.length);
       return <section key={world.id} id={world.anchor} className={`vn-mundo${world.dark ? ' escuro' : ''}`} data-gallery-trail-id={world.isTrail ? world.id : undefined}>
-        <header className={`vn-faixa${world.top ? ' alto' : ''}`}>
+        <header className={`vn-faixa${world.top ? ' alto' : ''}${world.side ? ' lado' : ''}`}>
           <SitePhoto src={world.photo} alt="" sizes="100vw" loading="lazy" data-par="5" style={{ '--foco-pc': world.focus, '--foco-tel': world.phone } as CSSProperties}/>
           <div className="vn-ti"><h2><span className="li"><span><strong>{world.name}</strong></span></span></h2>{world.description ? <small className="vn-rv">{world.description}</small> : null}</div>
         </header>

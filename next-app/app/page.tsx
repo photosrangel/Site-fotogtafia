@@ -5,7 +5,7 @@ import { Shell } from '@/components/home/shell';
 import { Slides, type Slide } from '@/components/home/slides';
 import { TitleLayers } from '@/components/home/title-layers';
 import { SitePhoto } from '@/components/site-photo';
-import { homeCategories, homeFeatured } from '@/lib/home-photos';
+import { homeCategories } from '@/lib/home-photos';
 import { titleLines, titleSizes } from '@/lib/home-title';
 import { homeVisualCss } from '@/lib/home-visual';
 import { getPublicGalleryData, getRecentPhotos } from '@/lib/public-gallery';
@@ -33,7 +33,6 @@ export default async function HomePage() {
   const recent = content.recent_work || {};
   const photos = await getRecentPhotos(Math.max(1, Number(recent.gallery_limit) || 6));
   const types = homeCategories(categories, galleries);
-  const featured = homeFeatured(galleries, photos.map(photo => photo.slug));
   const categoryOf = new Map(galleries.map(gallery => [gallery.id, gallery.categoryName]));
 
   const title = String(hero.title || 'Retratos que revelam você').trim();
@@ -55,11 +54,11 @@ export default async function HomePage() {
   const shift = (value: unknown, zero: number, natural: number) => Math.min(100, Math.max(0, natural + (Number(value ?? zero) - zero)));
   const focus = { '--foco-pc': `${shift(hero.static_focus_x, 60, 92)}% ${shift(hero.static_focus_y, 81, 30)}%`, '--foco-tel': `${shift(hero.static_mobile_focus_x ?? hero.static_focus_x, 63, 90)}% ${shift(hero.static_mobile_focus_y ?? hero.static_focus_y, 63, 8)}%` } as CSSProperties;
 
+  const description = String(hero.description || '').split(/\s+/).filter(Boolean).join(' ');
   const recentButton = String(recent.button?.text || 'Galeria completa →');
-  const [featuredFirst, ...featuredRest] = (featured?.title || '').split(/\s+/);
 
   const mural = photos.length === 6;
-  const work = (photo: (typeof photos)[number] | undefined, index: number) => photo ? <Link key={photo.id} className="vn-ob" href={`/galeria/${photo.slug}`}><span className="vn-cor vn-toque vn-foto"><span className="cl"><SitePhoto src={photo.image_url} alt={photo.alt_text} loading="lazy" sizes={`(max-width:900px) 46vw, (max-width:1099px) 31vw, ${!mural ? 31 : index === 5 ? 38 : index === 0 ? 27 : 19}vw`} style={{ objectPosition: `${photo.focus_x}% ${photo.focus_y}%` }}/></span></span><span className="leg"><b>{photo.title}</b><small>{categoryOf.get(photo.gallery_id)}</small></span></Link> : null;
+  const work = (photo: (typeof photos)[number] | undefined, index: number) => photo ? <Link key={photo.id} className="vn-ob" href={`/galeria/${photo.slug}`}><span className="vn-cor vn-toque vn-foto"><span className="cl"><SitePhoto src={photo.image_url} alt={photo.alt_text} loading="lazy" sizes={`(max-width:900px) ${mural && index % 5 === 0 ? 58 : 46}vw, (max-width:1099px) 31vw, ${!mural ? 31 : index === 5 ? 38 : index === 0 ? 27 : 19}vw`} style={{ objectPosition: `${photo.focus_x}% ${photo.focus_y}%` }}/></span></span><span className="leg"><b>{photo.title}</b><small>{categoryOf.get(photo.gallery_id)}</small></span></Link> : null;
 
   return <Shell active="/" siteName={settings.site_name} css={homeVisualCss(overrides)}>
     <main>
@@ -77,7 +76,7 @@ export default async function HomePage() {
 
       {types.length ? <section className="vn-cats" aria-label="Tipos de ensaio"><div className="vn-w">{types.map((type, index) => <Link key={type.slug} className="vn-cat vn-toque vn-rv" style={order(index)} href={type.href} aria-label={`${type.name}: ver o ensaio de ${type.gallery}`}><span className="q vn-foto"><SitePhoto src={type.photo} alt="" sizes="(max-width:900px) 62vw, 20vw" style={{ objectPosition: type.focus }}/></span><b>{type.name}</b></Link>)}</div></section> : null}
 
-      <section className="vn-man vn-w"><p id="hero-description" className="vn-tinta">{String(hero.description || '').split(/\s+/).filter(Boolean).map((word, index) => <span key={index}>{word} </span>)}</p></section>
+      <section className="vn-man vn-w" style={{ '--n': description.length } as CSSProperties}><p id="hero-description" className="vn-tinta">{description.split(' ').map((word, index) => <span key={index}>{word} </span>)}</p></section>
 
       <section className="vn-obs">
         <div className="vn-w">
@@ -90,8 +89,6 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
-
-      {featured ? <section className="vn-dest"><SitePhoto src={featured.photo} alt={featured.alt} sizes="100vw" loading="lazy" data-par="6" style={{ objectPosition: featured.focus }}/><div className="vn-ti"><h2 className="vn-h2"><span className="li"><span>{featuredFirst}</span></span>{featuredRest.length ? <span className="li" style={order(1)}><span><em>{featuredRest.join(' ')}</em></span></span> : null}</h2><p>{featured.text}</p><Link className="vn-bt" href={`/galeria/${featured.slug}`}>Ver ensaio <Arrow/></Link></div></section> : null}
 
       <section className="vn-passos vn-w">
         <h2 className="vn-ti vn-h2"><span className="li"><span>Do primeiro clique</span></span><span className="li" style={order(1)}><span>à <em>entrega</em></span></span></h2>
