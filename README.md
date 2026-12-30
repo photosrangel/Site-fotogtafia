@@ -15,7 +15,7 @@ Só há uma versão do site: a pasta `next-app/`. As cópias antigas foram retir
 
 Tudo o que entra no ramo `main` é publicado pela Vercel. Para voltar atrás, publicar de novo a versão anterior do código. A base de dados não volta atrás com o código.
 
-Antes de publicar, em `next-app/`: `npm ci`, `npm run typecheck`, `npm run build` e, com o site ligado (`npm start`), `npm run verificar`.
+Antes de publicar, em `next-app/`: `npm ci`, `npm run typecheck`, `npm run build`, `npm test` (percurso do cliente, com dados inventados; precisa do Google Chrome) e, com o site ligado (`npm start`), `npm run verificar`.
 
 ## Configuração (só os nomes, nunca os valores)
 
